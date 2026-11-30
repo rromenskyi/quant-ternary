@@ -57,7 +57,8 @@ docker run -d --name gemma-26b --restart unless-stopped --gpus all --user $(id -
   -v ~/llm-gemma/state/token:/run/token:ro ghcr.io/ggml-org/llama.cpp:server-cuda \
   -m /models/gemma-4-26B-A4B-it-Q8_0.gguf --mmproj /models/mmproj-gemma-4-26B-A4B-it-BF16.gguf \
   --spec-type draft-mtp -md /models/mtp-gemma-4-26B-A4B-it-Q8_0.gguf -ngl 999 -ngld 999 -fa on \
-  -c 131072 -np 4 --jinja --alias gemma-4-26b-a4b-it --api-key-file /run/token --no-webui --host 0.0.0.0 --port 8080
+  -c 131072 -np 4 -b 2048 -ub 2048 --image-min-tokens 1120 --image-max-tokens 1120 \
+  --jinja --alias gemma-4-26b-a4b-it --api-key-file /run/token --no-webui --host 0.0.0.0 --port 8080
 # TLS front (proxy/: Caddy + Cloudflare DNS plugin, Let's Encrypt via DNS-01);
 # ~/spark-proxy/cf.env holds CF_API_TOKEN (Zone DNS Edit + Zone Read, one zone), mode 600
 docker build -t spark-caddy:2.10-cf ~/spark-proxy
@@ -78,7 +79,11 @@ models loaded.
 
 Gemma on the GB10 through Caddy: ~45-50 tokens/s generated per request,
 ~2100 tokens/s prompt, MTP draft acceptance ~32%; vision works with
-data-URL images.
+data-URL images. With the default `-ub 512` llama-server capped Gemma's image
+budget at 512 tokens (the model allows 1120; a 768 px photo went in as ~160),
+which hid small background objects from defect checks. With `-ub 2048` and
+min = max = 1120 every image is read at full detail: ~1200 prompt tokens,
+~3 s per image warm.
 
 Without `USER`/`LOGNAME`, ComfyUI's text encoding fails as a non-root user in
 the container (`getpwuid(): uid not found`). Remove everything with
