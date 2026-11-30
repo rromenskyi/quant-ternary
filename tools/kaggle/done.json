@@ -11,5 +11,14 @@
  "romanromenskyi/bge-m3-ipsupport/gguf/f16": "1e88ae2ea1a24b135fe1182300fce0a28dc9ac24:3983d61b6e6b",
  "romanromenskyi/bge-m3-ipsupport/gguf/q6-k": "1e88ae2ea1a24b135fe1182300fce0a28dc9ac24:6a16fd1b2fd2",
  "romanromenskyi/bge-m3-ipsupport/gguf/q5-k-m": "1e88ae2ea1a24b135fe1182300fce0a28dc9ac24:86506ba49e0b",
- "romanromenskyi/bge-m3-ipsupport/gguf/q4-k-m": "1e88ae2ea1a24b135fe1182300fce0a28dc9ac24:2230121b0c89"
+ "romanromenskyi/bge-m3-ipsupport/gguf/q4-k-m": "1e88ae2ea1a24b135fe1182300fce0a28dc9ac24:2230121b0c89",
+ "romanromenskyi/bge-m3-ipsupport/other/mlx-8bit": "98504a83386b51dfe39b748c825205bd30328361",
+ "romanromenskyi/bge-m3-ipsupport/other/mlx-fp16": "8a397326ec3163116ff071c102fb79ddb819f7b3",
+ "romanromenskyi/bge-m3-ipsupport/other/mlx-6bit": "589b3ceecce6145ce5418d948f5ecedf2ee566b0",
+ "romanromenskyi/z-image-turbo-ipsupport/gguf/q8-0": "22026c73ffdc503bfed43e548a6b3103d83b1970:6ae4ded366ad",
+ "romanromenskyi/z-image-turbo-ipsupport/gguf/q6-k": "22026c73ffdc503bfed43e548a6b3103d83b1970:f7b28e8a09c3",
+ "romanromenskyi/z-image-turbo-ipsupport/gguf/q4-k": "22026c73ffdc503bfed43e548a6b3103d83b1970:dc948fda0b5f",
+ "romanromenskyi/ming-image-0-2-design-ipsupport/gguf/q4-k": "ced49446c0f9faecf8a36766b83255992a99bd8a:aa6530b82ad1",
+ "romanromenskyi/ming-image-0-2-design-ipsupport/gguf/q8-0": "ced49446c0f9faecf8a36766b83255992a99bd8a:1263afbc29ff",
+ "romanromenskyi/ming-image-0-2-design-ipsupport/gguf/q6-k": "ced49446c0f9faecf8a36766b83255992a99bd8a:b68cdd17b0ba"
 }

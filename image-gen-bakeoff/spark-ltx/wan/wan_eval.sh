@@ -3,6 +3,10 @@
 # /w = ~/comfy-ltx. Writes /w/wan-eval/<task>/<build>/clipN.{avi,npy,log}
 SD=/w/sdcpp/build/bin/sd-cli; S=/w/wan/src; G=/w/gguf/wan; E=/w/wan-eval
 q='"'
+# Gemma (~33 GB) stays resident on the Spark; fp16 Wan needs ~75 GB. Wait for
+# room before every clip instead of pushing the box into an OOM.
+memwait() { while [ $(awk '/MemAvailable/{print int($2/1048576)}' /proc/meminfo) -lt ${NEED_GB:-78} ]; do
+  [ -z "$warned" ] && echo "waiting for ${NEED_GB:-78} GB available ($(date +%H:%M))" && warned=1; sleep 60; done; warned=; }
 run() {  # task build clip prompt [first_frame]
   local task=$1 b=$2 i=$3 prompt=$4 first=$5
   local tq=${b%%-te_*} te=fp16; [[ $b == *-te_* ]] && te=${b##*-te_}
@@ -14,6 +18,7 @@ run() {  # task build clip prompt [first_frame]
   [ $te = fp16 ] && text=$S/umt5_xxl_fp16.safetensors || text=$G/umt5-xxl-encoder-$te.gguf
   local out=$E/$task/$b/clip$i; mkdir -p $E/$task/$b
   [ -s $out.npy ] && return
+  memwait
   local t0=$(date +%s)
   sed -e "s|^    model_path = .*|    model_path = $q$low$q|" \
       -e "s|^    high_model_path = .*|    high_model_path = $q$high$q|" \
