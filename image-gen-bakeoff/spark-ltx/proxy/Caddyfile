@@ -1,0 +1,25 @@
+# TLS front for the Spark services. Certificates from Let's Encrypt via the
+# Cloudflare DNS challenge (token: Zone DNS Edit + Zone Read on ipsupport.biz).
+{
+	acme_dns cloudflare {env.CF_API_TOKEN}
+	auto_https disable_redirects
+	admin off
+}
+
+# images and video (ltx-api)
+spark.ipsupport.biz:8190 {
+	request_body {
+		max_size 32MB
+	}
+	reverse_proxy ltx-api:8190
+}
+
+# Gemma 4 26B (llama-server, OpenAI-compatible)
+spark.ipsupport.biz:8191 {
+	request_body {
+		max_size 64MB
+	}
+	reverse_proxy gemma-26b:8080 {
+		flush_interval -1
+	}
+}
