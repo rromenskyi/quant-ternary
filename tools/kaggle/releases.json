@@ -308,5 +308,86 @@
   "framework": "other",
   "variation": "mlx-6bit",
   "license": "MIT"
+ },
+ {
+  "hf": "roman220220/Z-Image-Turbo-GGUF",
+  "model": "z-image-turbo-ipsupport",
+  "framework": "gguf",
+  "variation": "q8-0",
+  "patterns": [
+   "z-image-turbo-q8_0.gguf",
+   "text-encoder-qwen3-4b-q8_0.gguf",
+   "README.md",
+   "LICENSE"
+  ],
+  "license": "Apache 2.0"
+ },
+ {
+  "hf": "roman220220/Z-Image-Turbo-GGUF",
+  "model": "z-image-turbo-ipsupport",
+  "framework": "gguf",
+  "variation": "q6-k",
+  "patterns": [
+   "z-image-turbo-q6_K.gguf",
+   "text-encoder-qwen3-4b-q8_0.gguf",
+   "README.md",
+   "LICENSE"
+  ],
+  "license": "Apache 2.0"
+ },
+ {
+  "hf": "roman220220/Z-Image-Turbo-GGUF",
+  "model": "z-image-turbo-ipsupport",
+  "framework": "gguf",
+  "variation": "q4-k",
+  "patterns": [
+   "z-image-turbo-q4_K.gguf",
+   "text-encoder-qwen3-4b-q8_0.gguf",
+   "README.md",
+   "LICENSE"
+  ],
+  "license": "Apache 2.0"
+ },
+ {
+  "hf": "roman220220/Ming-Image-0.2-Design-GGUF",
+  "model": "ming-image-0-2-design-ipsupport",
+  "framework": "gguf",
+  "variation": "q4-k",
+  "patterns": [
+   "ming-image-0.2-design-q4_K.gguf",
+   "text-encoder-ling-mini-2.0-ming-image-0.2-q4_K.gguf",
+   "tokenizer.json",
+   "README.md",
+   "LICENSE"
+  ],
+  "license": "MIT"
+ },
+ {
+  "hf": "roman220220/Ming-Image-0.2-Design-GGUF",
+  "model": "ming-image-0-2-design-ipsupport",
+  "framework": "gguf",
+  "variation": "q8-0",
+  "patterns": [
+   "ming-image-0.2-design-q8_0.gguf",
+   "text-encoder-ling-mini-2.0-ming-image-0.2-q8_0.gguf",
+   "tokenizer.json",
+   "README.md",
+   "LICENSE"
+  ],
+  "license": "MIT"
+ },
+ {
+  "hf": "roman220220/Ming-Image-0.2-Design-GGUF",
+  "model": "ming-image-0-2-design-ipsupport",
+  "framework": "gguf",
+  "variation": "q6-k",
+  "patterns": [
+   "ming-image-0.2-design-q6_K.gguf",
+   "text-encoder-ling-mini-2.0-ming-image-0.2-q8_0.gguf",
+   "tokenizer.json",
+   "README.md",
+   "LICENSE"
+  ],
+  "license": "MIT"
  }
 ]
