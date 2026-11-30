@@ -28,8 +28,8 @@ tags:
 (6B diffusion transformer, Ling-mini-2.0 16B MoE text encoder) converted to
 GGUF with [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp)'s
 own converter and measured against the bf16 original in the same runtime.
-Includes the first quantized **0.2** text encoder stable-diffusion.cpp can
-load (it accepts the encoder in bf16 or GGUF, not ComfyUI's int8).
+Includes the **0.2** text encoder as GGUF: stable-diffusion.cpp loads the
+encoder in bf16 or GGUF, not in ComfyUI's int8.
 
 ## Files
 

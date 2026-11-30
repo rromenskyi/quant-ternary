@@ -78,8 +78,8 @@ The VAE is FLUX.2's autoencoder: `vae/flux2-vae.safetensors` in
 [black-forest-labs/flux-3-image-klein-comfy](https://huggingface.co/black-forest-labs/flux-3-image-klein-comfy)
 or `ae.safetensors` in the original repository (not included here). For the
 base model use `flux-3-image-klein-base-*.gguf` with `--cfg-scale 3.5 --steps 50`.
-Image editing works the same way with reference images (see stable-diffusion.cpp's
-FLUX.3 docs).
+stable-diffusion.cpp also runs FLUX.3's image editing with reference images (see
+its FLUX.3 docs); that mode was not tested with these files.
 
 ## Method and code
 

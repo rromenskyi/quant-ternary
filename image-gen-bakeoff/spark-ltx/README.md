@@ -8,7 +8,7 @@ two containers:
   `~/comfy-ltx/models` (LTX-2.5 22B distilled bf16, Gemma 4 12B encoder bf16,
   video/audio VAEs, x2 latent upscaler), `--base-directory /w`. 90 GB memory
   limit. Listens on 127.0.0.1:8188 only.
-- `ltx-api` — `api/app.py` (FastAPI) on 0.0.0.0:8190, Bearer token from
+- `ltx-api` — `api/app.py` (FastAPI) on the LAN address only (port 8190), Bearer token from
   `~/comfy-ltx/api/state/token` (600). Jobs are async:
 
 ```
@@ -23,8 +23,9 @@ Sizes: 1280x704 (default), 960x544, 768x448, 704x1280, 544x960. `image`
 makes it image-to-video (first frame). At most 8 jobs waiting.
 
 Speed on the GB10 (bf16): 94-122 s per 5 s clip at 1280x704; through the API,
-4 s 960x544 text-to-video 52 s, 4 s 1280x704 image-to-video 100 s. Free
-memory stayed above 64 GB.
+4 s 960x544 text-to-video 52 s, 4 s 1280x704 image-to-video 100 s; the longest
+allowed job, 10 s 1280x704 text-to-video, 174 s. Free memory stayed above 42 GB
+(10 s jobs) and 64 GB (5 s jobs) of 121.
 
 Start (both use `--restart unless-stopped`):
 
@@ -35,8 +36,8 @@ docker run -d --name comfy-ltx --restart unless-stopped --user $(id -u):$(id -g)
   --gpus all --ipc=host --memory=90g --memory-swap=90g -p 127.0.0.1:8188:8188 \
   -v ~/comfy-ltx:/w nvcr.io/nvidia/pytorch:26.10-py3 bash /w/start.sh
 docker run -d --name ltx-api --restart unless-stopped --user $(id -u):$(id -g) \
-  -e HOME=/app --network ltx-net -p 8190:8190 -v ~/comfy-ltx/api:/app \
-  -v ~/comfy-ltx/api/state:/state -v ~/comfy-ltx/output:/out:ro python:3.12-slim bash /app/start_api.sh
+  -e HOME=/app --network ltx-net -p <lan-ip>:8190:8190 -v ~/comfy-ltx/api:/app \
+  -v ~/comfy-ltx/api/state:/state -v ~/comfy-ltx/output/api:/out/api -v ~/comfy-ltx/input:/in python:3.12-slim bash /app/start_api.sh
 ```
 
 Without `USER`/`LOGNAME`, ComfyUI's text encoding fails as a non-root user in

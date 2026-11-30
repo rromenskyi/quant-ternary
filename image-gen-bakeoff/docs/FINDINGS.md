@@ -1,16 +1,16 @@
 # Findings: open image and video models for period "found photos", and GGUF builds for a 16 GB card
 
 Goal (2026-11-29): pick open models that generate believable 1950s–2000s
-photographs and short clips for a fictional-universe YouTube channel, and
+photographs and short clips for period-style video content, and
 build quantized versions that run on an Intel Arc Pro B50 (16 GB) through
-stable-diffusion.cpp. Personal use; quantized builds published.
+stable-diffusion.cpp. Quantized builds published.
 
 Hardware: one RunPod A100-SXM4-80GB (ComfyUI 0.45 template, CUDA 13.2), plus
 the DGX Spark (GB10, 121 GB unified) for the LTX-2.5 service.
 
 ## 1. Candidates
 
-License filter for a monetized channel (2026-11-29): Qwen-Image 2.1 and
+License filter for commercial use of the outputs (2026-11-29): Qwen-Image 2.1 and
 Ideogram 4 are non-commercial; MiniMax H3 and everything built on it
 (Hyperflow H3, Pika H3 Flex) exclude the US in their license. Left:
 
@@ -115,6 +115,13 @@ different, still plausible picture (Ming Q4_K added a third man to the
 bunker). Q8_0 is the recommendation for all three. Ming's memory peak is
 its text encoder stage (Ling Q8_0 is 17.2 GiB on the GPU).
 
+Pictures: `img/quant-ladder-1961-bunker.jpg` (bf16 / Q8_0 / Q6_K / Q4_K per
+model, sd.cpp) and `img/grid_1961-bunker.jpg`, `img/grid_1972-gas-station.jpg`
+(ComfyUI frame the vote saw / sd.cpp bf16 / sd.cpp Q8_0). The two runtimes
+draw different compositions at the same seed (other RNG and sampler code),
+with the same period look per model; Ming in sd.cpp, with the rebuilt 0.2
+encoder, looks like Ming in ComfyUI with the official int8 encoder.
+
 ## 5. Things found on the way
 
 - **Ming 0.2's text encoder.** stable-diffusion.cpp loads the Ming encoder
@@ -129,9 +136,8 @@ its text encoder stage (Ling Q8_0 is 17.2 GiB on the GPU).
   decoder it does not implement.
 - **Disk.** The 350 GB volume filled at 329 GB mid-conversion (`Disk quota
   exceeded`); GGUF work moved to the container disk.
-- **HF private storage is full** for roman220220: uploads of 15 GB files to a
-  private repo fail with "Private storage limit reached"; 7.6 GB ones
-  succeeded before the limit. Staging must not be private on HF.
+- **HF private storage is limited**: staging multi-GB GGUFs in private HF
+  repos failed with "Private storage limit reached". Stage on disk instead.
 - **Pipeline bug (fixed):** the first Wan script deleted each GGUF after the
   upload whether or not the upload succeeded; two T2V experts were lost and
   are converted again.
@@ -157,7 +163,5 @@ was terminated after copying every result (`data/`, git-ignored).
 
 ## 7. Pending
 
-- LTX-2.5 and Wan 2.2 A14B GGUF builds and checks. The RunPod attempt hit the
-  HF private-storage limit; one Wan T2V high-noise Q4_K sits in the private
-  repo roman220220/Wan2.2-T2V-A14B-GGUF (also an empty private I2V repo).
-- The Spark LTX service (`spark-ltx/`): port 8190 to be forwarded to the cluster.
+- LTX-2.5 and Wan 2.2 A14B GGUF builds and checks (the first attempt on the
+  pod ran out of staging space).

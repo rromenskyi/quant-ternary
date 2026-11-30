@@ -65,7 +65,7 @@ details summary { cursor: pointer; font-family: var(--mono); font-size: 12px; te
     <p class="lede">Twelve scenes from 1954 to 2003, two takes each, every model with its authors' settings on an A100. Green frames are the ones you picked in the blind round. FLUX.3 Klein base was not in the blind round: it finished later.</p>
   </header>
   <div class="tablewrap"><table id="summary">
-    <thead><tr><th>Model</th><th>Blind picks</th><th>Time / frame</th><th>Steps</th><th>Size</th><th>License for monetized YouTube</th></tr></thead>
+    <thead><tr><th>Model</th><th>Blind picks</th><th>Time / frame</th><th>Steps</th><th>Size</th><th>Commercial use of outputs</th></tr></thead>
     <tbody></tbody>
   </table></div>
   <section class="scene" id="video">
@@ -173,7 +173,7 @@ details summary { cursor: pointer; font-family: var(--mono); font-size: 12px; te
         strip.append(el("div", { class: "frame" },
           el("div", { class: "name" }, el("span", {}, VMODELS[it.v]), el("em", {}, it.sec ? `${Math.round(it.sec)} s to render` : "")),
           it.f ? el("video", { src: it.f, controls: "", preload: "metadata", playsinline: "", loop: "", style: "width:100%;aspect-ratio:16/9;background:#000;display:block" })
-               : el("div", { style: "aspect-ratio:16/9;display:grid;place-items:center;color:#b9b2a5;font-family:var(--mono);font-size:13px;background:#000" }, "still rendering on the pod")));
+               : el("div", { style: "aspect-ratio:16/9;display:grid;place-items:center;color:#b9b2a5;font-family:var(--mono);font-size:13px;background:#000" }, "not rendered: Wan was stopped after two clips")));
       });
       root.append(el("div", { style: "display:flex;flex-direction:column;gap:8px" },
         el("div", { class: "scene-head" }, el("span", { class: "year" }, year), el("h2", { style: "font-size:17px" }, rest.join(" "))),

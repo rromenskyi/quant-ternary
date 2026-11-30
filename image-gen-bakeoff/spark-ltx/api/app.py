@@ -36,6 +36,7 @@ from ltx_graph import build
 COMFY = os.environ.get("COMFY_URL", "http://comfy-ltx:8188")
 OUT = Path(os.environ.get("COMFY_OUTPUT", "/out"))
 STATE = Path(os.environ.get("STATE_DIR", "/state"))
+INPUT = Path(os.environ.get("COMFY_INPUT", "/in"))
 TOKEN = (STATE / "token").read_text().strip()
 MAX_PENDING = int(os.environ.get("MAX_PENDING", "8"))
 SIZES = {"1280x704": (1280, 704), "960x544": (960, 544), "768x448": (768, 448),
@@ -194,7 +195,12 @@ def delete(jid: str) -> dict:
         if job.get("file"):
             p = (OUT / job["file"]).resolve()
             if p.is_relative_to(OUT.resolve()):
-                p.unlink(missing_ok=True)
+                try:
+                    p.unlink(missing_ok=True)
+                except OSError as e:
+                    raise HTTPException(500, f"could not delete the file: {e.strerror}")
+        if job.get("mode") == "i2v":
+            (INPUT / f"api_{jid}.png").unlink(missing_ok=True)  # the uploaded first frame
         job["status"] = "cancelled" if job["status"] in ("queued", "running") else "deleted"
         _save()
     return _public(job)
