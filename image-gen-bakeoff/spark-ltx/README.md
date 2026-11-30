@@ -10,15 +10,13 @@ two containers:
   distilled + base (Qwen3-VL-4B, FLUX.2 VAE), Z-Image Turbo (Qwen3-4B, FLUX.1
   VAE), Ming-Image 0.2 Design (ComfyUI's int8 Ling encoder), all bf16;
   `--base-directory /w`. 90 GB memory limit. Listens on 127.0.0.1:8188 only.
-- `ltx-api` — `api/app.py` (FastAPI) on port 8190, all IPv4 addresses and no IPv6 (binding the
-  Wi-Fi DHCP address made the container fail to start when Docker came up
-  before the network after a reboot; a global IPv6 address would expose it
-  directly). a web page at `/` (`api/ui/index.html`:
-  image and video forms, a gallery of jobs tagged `web` with queue state,
-  "animate" to use a result as the first frame; asks for a token once and
-  keeps it in the browser). Bearer tokens (one per line, so a user's token
-  can be revoked alone) from
-  `~/comfy-ltx/api/state/token` (600). Jobs are async:
+- `ltx-api` — `api/app.py` (FastAPI) on port 8190 inside the Docker network
+  only; `spark-caddy` publishes it as `https://spark.ipsupport.biz:8190`. It
+  also serves a web page at `/` (`api/ui/index.html`: image and video forms,
+  a gallery of jobs tagged `web` with queue state, "animate" to use a result
+  as the first frame; asks for a token once and keeps it in the browser).
+  Bearer tokens, one per line so a user's token can be revoked alone, from
+`~/comfy-ltx/api/state/token` (600). Jobs are async:
 
 ```
 POST   /v1/videos               {"prompt", "seconds" 1-10, "seed"?, "size"?, "negative_prompt"?, "image"?: base64}
