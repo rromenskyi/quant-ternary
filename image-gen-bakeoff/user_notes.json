@@ -1,0 +1,22 @@
+[
+ {
+  "round": "image-1954-kitchen-s1",
+  "defects": {
+   "A": "fridge handle wrong, newspaper text garbled, two rings",
+   "B": "garbled text, toaster wrong, man has no fingernails, girl standing oddly on chair",
+   "C": "1990s dishwasher (anachronism), hands holding tea wrong",
+   "D": "fridge handles wrong, toaster wrong"
+  },
+  "files": {
+   "A": "f/43fc176986d6.jpg",
+   "B": "f/5cb36c79aa46.jpg",
+   "C": "f/7cbc70326d9e.jpg",
+   "D": "f/ff3e6d95e4fa.jpg"
+  }
+ },
+ {
+  "round": "1979-bus-station",
+  "screenshot": "notes/1979-bus-station-fused-soldier.png",
+  "defects": "soldier fused into his duffel bag (body horror)"
+ }
+]

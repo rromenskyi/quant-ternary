@@ -1,0 +1,200 @@
+"""A small token-protected HTTP API over ComfyUI for LTX-2.5 video jobs.
+
+ComfyUI itself listens only on the Docker network; this service is the one
+port clients reach. Jobs are asynchronous (a clip takes minutes):
+
+    POST   /v1/videos               {"prompt", "seconds"?, "seed"?, "size"?, "negative_prompt"?, "image"?: base64}
+                                    -> 202 {"id", "status"}
+    GET    /v1/videos/{id}          -> {"id", "status": queued|running|completed|failed, "queue_position"?, ...}
+    GET    /v1/videos/{id}/content  -> video/mp4 (when completed)
+    DELETE /v1/videos/{id}          -> cancels a queued/running job, deletes its file
+    GET    /healthz                 (no token)
+
+Every other call needs `Authorization: Bearer <token>` (the token file is
+read at start).
+"""
+
+from __future__ import annotations
+
+import base64
+import hmac
+import json
+import os
+import random
+import threading
+import time
+import uuid
+from pathlib import Path
+
+import httpx
+from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi.responses import FileResponse
+from pydantic import BaseModel, Field
+
+from ltx_graph import build
+
+COMFY = os.environ.get("COMFY_URL", "http://comfy-ltx:8188")
+OUT = Path(os.environ.get("COMFY_OUTPUT", "/out"))
+STATE = Path(os.environ.get("STATE_DIR", "/state"))
+TOKEN = (STATE / "token").read_text().strip()
+MAX_PENDING = int(os.environ.get("MAX_PENDING", "8"))
+SIZES = {"1280x704": (1280, 704), "960x544": (960, 544), "768x448": (768, 448),
+         "704x1280": (704, 1280), "544x960": (544, 960)}
+
+app = FastAPI(title="LTX-2.5 video API", version="1.0")
+_lock = threading.Lock()
+_jobs_path = STATE / "jobs.json"
+jobs: dict = json.loads(_jobs_path.read_text()) if _jobs_path.exists() else {}
+
+
+def _save() -> None:
+    tmp = _jobs_path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(jobs, indent=1))
+    tmp.replace(_jobs_path)
+
+
+def auth(authorization: str = Header(default="")) -> None:
+    scheme, _, token = authorization.partition(" ")
+    if scheme.lower() != "bearer" or not hmac.compare_digest(token.encode(), TOKEN.encode()):
+        raise HTTPException(401, "missing or wrong bearer token", headers={"WWW-Authenticate": "Bearer"})
+
+
+class VideoRequest(BaseModel):
+    prompt: str = Field(min_length=1, max_length=4000)
+    seconds: int = Field(5, ge=1, le=10)
+    seed: int | None = Field(None, ge=0, le=2**32 - 1)
+    size: str = "1280x704"
+    negative_prompt: str | None = Field(None, max_length=2000)
+    image: str | None = Field(None, description="base64 PNG/JPEG: first frame (image-to-video)")
+
+
+def _comfy(method: str, path: str, **kw) -> httpx.Response:
+    r = httpx.request(method, COMFY + path, timeout=60, **kw)
+    r.raise_for_status()
+    return r
+
+
+def _refresh(job: dict) -> dict:
+    if job["status"] in ("completed", "failed", "cancelled", "deleted"):
+        return job
+    h = _comfy("GET", f"/history/{job['prompt_id']}").json()
+    job.pop("queue_position", None)
+    if job["prompt_id"] in h:
+        entry = h[job["prompt_id"]]
+        if entry["status"].get("status_str") == "error":
+            msgs = [m for m in entry["status"].get("messages", []) if m[0] == "execution_error"]
+            job.update(status="failed", error=(msgs[0][1].get("exception_message", "") if msgs else "error")[:500])
+        else:
+            out = entry["outputs"]["save"]
+            item = (out.get("images") or out.get("videos") or out.get("gifs"))[0]
+            job.update(status="completed", file=str(Path(item.get("subfolder", "")) / item["filename"]),
+                       finished=time.time())
+        return job
+    q = _comfy("GET", "/queue").json()
+    if any(x[1] == job["prompt_id"] for x in q["queue_running"]):
+        job["status"] = "running"
+    else:
+        pending = sorted(q["queue_pending"], key=lambda x: x[0])
+        pos = [i for i, x in enumerate(pending) if x[1] == job["prompt_id"]]
+        job["status"] = "queued" if pos else "failed"
+        if pos:
+            job["queue_position"] = pos[0] + 1
+        else:
+            job["error"] = "job is no longer in ComfyUI's queue or history"
+    return job
+
+
+def _public(job: dict) -> dict:
+    keys = ("id", "status", "created", "finished", "queue_position", "error", "seconds", "size", "seed", "mode")
+    d = {k: job[k] for k in keys if k in job}
+    if job["status"] == "completed":
+        d["content_url"] = f"/v1/videos/{job['id']}/content"
+    return d
+
+
+@app.get("/healthz")
+def healthz() -> dict:
+    try:
+        _comfy("GET", "/system_stats")
+        return {"ok": True}
+    except Exception as e:
+        raise HTTPException(503, f"ComfyUI unreachable: {type(e).__name__}")
+
+
+@app.post("/v1/videos", status_code=202, dependencies=[Depends(auth)])
+def create(req: VideoRequest) -> dict:
+    if req.size not in SIZES:
+        raise HTTPException(422, f"size must be one of {sorted(SIZES)}")
+    q = _comfy("GET", "/queue").json()
+    if len(q["queue_pending"]) >= MAX_PENDING:
+        raise HTTPException(429, f"queue is full ({MAX_PENDING} waiting); try later")
+    jid = uuid.uuid4().hex[:16]
+    seed = req.seed if req.seed is not None else random.randrange(2**32)
+    image_name = None
+    if req.image:
+        try:
+            raw = base64.b64decode(req.image, validate=True)
+        except Exception:
+            raise HTTPException(422, "image is not valid base64")
+        if len(raw) > 20 * 2**20:
+            raise HTTPException(413, "image over 20 MB")
+        r = _comfy("POST", "/upload/image", files={"image": (f"api_{jid}.png", raw)},
+                   data={"type": "input", "overwrite": "true"}).json()
+        image_name = r["name"] if not r.get("subfolder") else f"{r['subfolder']}/{r['name']}"
+    w, h = SIZES[req.size]
+    kw = {"negative": req.negative_prompt} if req.negative_prompt else {}
+    graph = build(req.prompt, seed, req.seconds, w, h, f"api/{jid}", image=image_name, **kw)
+    r = httpx.post(COMFY + "/prompt", json={"prompt": graph}, timeout=60)
+    if r.status_code != 200:
+        raise HTTPException(502, f"ComfyUI rejected the job: {r.text[:300]}")
+    job = {"id": jid, "prompt_id": r.json()["prompt_id"], "status": "queued", "created": time.time(),
+           "seconds": req.seconds, "size": req.size, "seed": seed, "mode": "i2v" if image_name else "t2v"}
+    with _lock:
+        jobs[jid] = job
+        _save()
+    return _public(job)
+
+
+def _get(jid: str) -> dict:
+    job = jobs.get(jid)
+    if not job:
+        raise HTTPException(404, "no such video")
+    return job
+
+
+@app.get("/v1/videos/{jid}", dependencies=[Depends(auth)])
+def status(jid: str) -> dict:
+    with _lock:
+        job = _refresh(_get(jid))
+        _save()
+    return _public(job)
+
+
+@app.get("/v1/videos/{jid}/content", dependencies=[Depends(auth)])
+def content(jid: str):
+    with _lock:
+        job = _refresh(_get(jid))
+        _save()
+    if job["status"] != "completed":
+        raise HTTPException(409, f"video is {job['status']}")
+    path = (OUT / job["file"]).resolve()
+    if not path.is_relative_to(OUT.resolve()) or not path.exists():
+        raise HTTPException(410, "video file is gone")
+    return FileResponse(path, media_type="video/mp4", filename=f"{jid}.mp4")
+
+
+@app.delete("/v1/videos/{jid}", dependencies=[Depends(auth)])
+def delete(jid: str) -> dict:
+    with _lock:
+        job = _refresh(_get(jid))
+        if job["status"] == "queued":
+            _comfy("POST", "/queue", json={"delete": [job["prompt_id"]]})
+        elif job["status"] == "running":
+            _comfy("POST", "/interrupt", json={"prompt_id": job["prompt_id"]})
+        if job.get("file"):
+            p = (OUT / job["file"]).resolve()
+            if p.is_relative_to(OUT.resolve()):
+                p.unlink(missing_ok=True)
+        job["status"] = "cancelled" if job["status"] in ("queued", "running") else "deleted"
+        _save()
+    return _public(job)

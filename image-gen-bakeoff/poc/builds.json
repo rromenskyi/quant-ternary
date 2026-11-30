@@ -1,0 +1,214 @@
+{
+ "flux3_klein": {
+  "common": [
+   "--vae",
+   "/workspace/runpod-slim/ComfyUI/models/vae/flux2-vae.safetensors",
+   "--cfg-scale",
+   "1",
+   "--steps",
+   "16",
+   "-W",
+   "1920",
+   "-H",
+   "1088",
+   "--offload-to-cpu",
+   "--vae-tiling",
+   "--sampling-method",
+   "euler"
+  ],
+  "builds": {
+   "bf16": [
+    "--diffusion-model",
+    "/workspace/runpod-slim/ComfyUI/models/diffusion_models/flux3-image-klein-bf16.safetensors",
+    "--llm",
+    "/workspace/runpod-slim/ComfyUI/models/text_encoders/qwen3vl_4b_bf16.safetensors"
+   ],
+   "q8_0": [
+    "--diffusion-model",
+    "/root/work/gguf/flux3/flux-3-image-klein-q8_0.gguf",
+    "--llm",
+    "/root/work/gguf/te/qwen3-vl-4b-flux3-q8_0.gguf"
+   ],
+   "q6_K": [
+    "--diffusion-model",
+    "/root/work/gguf/flux3/flux-3-image-klein-q6_K.gguf",
+    "--llm",
+    "/root/work/gguf/te/qwen3-vl-4b-flux3-q8_0.gguf"
+   ],
+   "q5_K": [
+    "--diffusion-model",
+    "/root/work/gguf/flux3/flux-3-image-klein-q5_K.gguf",
+    "--llm",
+    "/root/work/gguf/te/qwen3-vl-4b-flux3-q8_0.gguf"
+   ],
+   "q4_K": [
+    "--diffusion-model",
+    "/root/work/gguf/flux3/flux-3-image-klein-q4_K.gguf",
+    "--llm",
+    "/root/work/gguf/te/qwen3-vl-4b-flux3-q8_0.gguf"
+   ],
+   "q4_K-te_q4_K": [
+    "--diffusion-model",
+    "/root/work/gguf/flux3/flux-3-image-klein-q4_K.gguf",
+    "--llm",
+    "/root/work/gguf/te/qwen3-vl-4b-flux3-q4_K.gguf"
+   ]
+  }
+ },
+ "zimage_turbo": {
+  "common": [
+   "--vae",
+   "/workspace/runpod-slim/ComfyUI/models/vae/ae.safetensors",
+   "--cfg-scale",
+   "1",
+   "--steps",
+   "8",
+   "-W",
+   "1920",
+   "-H",
+   "1088",
+   "--offload-to-cpu",
+   "--vae-tiling"
+  ],
+  "builds": {
+   "bf16": [
+    "--diffusion-model",
+    "/workspace/runpod-slim/ComfyUI/models/diffusion_models/z_image_turbo_bf16.safetensors",
+    "--llm",
+    "/workspace/runpod-slim/ComfyUI/models/text_encoders/qwen_3_4b.safetensors"
+   ],
+   "q8_0": [
+    "--diffusion-model",
+    "/root/work/gguf/zimage/z-image-turbo-q8_0.gguf",
+    "--llm",
+    "/root/work/gguf/te/qwen3-4b-zimage-q8_0.gguf"
+   ],
+   "q6_K": [
+    "--diffusion-model",
+    "/root/work/gguf/zimage/z-image-turbo-q6_K.gguf",
+    "--llm",
+    "/root/work/gguf/te/qwen3-4b-zimage-q8_0.gguf"
+   ],
+   "q4_K": [
+    "--diffusion-model",
+    "/root/work/gguf/zimage/z-image-turbo-q4_K.gguf",
+    "--llm",
+    "/root/work/gguf/te/qwen3-4b-zimage-q8_0.gguf"
+   ],
+   "bf16-te_q8_0": [
+    "--diffusion-model",
+    "/workspace/runpod-slim/ComfyUI/models/diffusion_models/z_image_turbo_bf16.safetensors",
+    "--llm",
+    "/root/work/gguf/te/qwen3-4b-zimage-q8_0.gguf"
+   ],
+   "q8_0-te_bf16": [
+    "--diffusion-model",
+    "/root/work/gguf/zimage/z-image-turbo-q8_0.gguf",
+    "--llm",
+    "/workspace/runpod-slim/ComfyUI/models/text_encoders/qwen_3_4b.safetensors"
+   ],
+   "bf16_rerun": [
+    "--diffusion-model",
+    "/workspace/runpod-slim/ComfyUI/models/diffusion_models/z_image_turbo_bf16.safetensors",
+    "--llm",
+    "/workspace/runpod-slim/ComfyUI/models/text_encoders/qwen_3_4b.safetensors"
+   ]
+  }
+ },
+ "ming02": {
+  "common": [
+   "--vae",
+   "/workspace/runpod-slim/ComfyUI/models/vae/ming_image_vae_bf16.safetensors",
+   "--tokenizer",
+   "/root/work/ming-src/v02/mllm/tokenizer.json",
+   "--cfg-scale",
+   "1",
+   "--steps",
+   "12",
+   "-W",
+   "2560",
+   "-H",
+   "1440",
+   "--offload-to-cpu",
+   "--vae-tiling",
+   "--sampling-method",
+   "euler"
+  ],
+  "builds": {
+   "bf16": [
+    "--diffusion-model",
+    "/workspace/runpod-slim/ComfyUI/models/diffusion_models/ming_image_0.2_design_bf16.safetensors",
+    "--llm",
+    "/workspace/runpod-slim/ComfyUI/models/text_encoders/ming_image_0.2_ling_mini_2.0_bf16.safetensors"
+   ],
+   "q8_0": [
+    "--diffusion-model",
+    "/root/work/gguf/ming/ming-image-0.2-design-q8_0.gguf",
+    "--llm",
+    "/root/work/gguf/ming/ling-mini-2.0-ming-image-0.2-q8_0.gguf"
+   ],
+   "q6_K": [
+    "--diffusion-model",
+    "/root/work/gguf/ming/ming-image-0.2-design-q6_K.gguf",
+    "--llm",
+    "/root/work/gguf/ming/ling-mini-2.0-ming-image-0.2-q8_0.gguf"
+   ],
+   "q4_K": [
+    "--diffusion-model",
+    "/root/work/gguf/ming/ming-image-0.2-design-q4_K.gguf",
+    "--llm",
+    "/root/work/gguf/ming/ling-mini-2.0-ming-image-0.2-q8_0.gguf"
+   ],
+   "q4_K-te_q4_K": [
+    "--diffusion-model",
+    "/root/work/gguf/ming/ming-image-0.2-design-q4_K.gguf",
+    "--llm",
+    "/root/work/gguf/ming/ling-mini-2.0-ming-image-0.2-q4_K.gguf"
+   ],
+   "bf16_rerun": [
+    "--diffusion-model",
+    "/workspace/runpod-slim/ComfyUI/models/diffusion_models/ming_image_0.2_design_bf16.safetensors",
+    "--llm",
+    "/workspace/runpod-slim/ComfyUI/models/text_encoders/ming_image_0.2_ling_mini_2.0_bf16.safetensors"
+   ]
+  }
+ },
+ "flux3_klein_base": {
+  "common": [
+   "--vae",
+   "/workspace/runpod-slim/ComfyUI/models/vae/flux2-vae.safetensors",
+   "--cfg-scale",
+   "3.5",
+   "--steps",
+   "50",
+   "-W",
+   "1920",
+   "-H",
+   "1088",
+   "--offload-to-cpu",
+   "--vae-tiling",
+   "--sampling-method",
+   "euler"
+  ],
+  "builds": {
+   "bf16": [
+    "--diffusion-model",
+    "/workspace/runpod-slim/ComfyUI/models/diffusion_models/flux3-image-klein-base-bf16.safetensors",
+    "--llm",
+    "/workspace/runpod-slim/ComfyUI/models/text_encoders/qwen3vl_4b_bf16.safetensors"
+   ],
+   "q8_0": [
+    "--diffusion-model",
+    "/root/work/gguf/flux3-base/flux-3-image-klein-base-q8_0.gguf",
+    "--llm",
+    "/root/work/gguf/te/qwen3-vl-4b-flux3-q8_0.gguf"
+   ],
+   "q4_K": [
+    "--diffusion-model",
+    "/root/work/gguf/flux3-base/flux-3-image-klein-base-q4_K.gguf",
+    "--llm",
+    "/root/work/gguf/te/qwen3-vl-4b-flux3-q8_0.gguf"
+   ]
+  }
+ }
+}
