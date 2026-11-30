@@ -11,10 +11,12 @@ port clients reach. Jobs are asynchronous (a clip takes minutes):
     POST   /v1/images               {"prompt", "model"?, "size"?, "seed"?} -> 202 {"id", "status"}
            (models: flux3-klein, flux3-klein-base, z-image-turbo, ming-image-0.2)
     GET    /v1/images/{id}, /v1/images/{id}/content (image/png), DELETE /v1/images/{id}
-    GET    /healthz                 (no token)
+    GET    /v1/jobs?tag=&limit=     -> {"data": [...]} newest first (jobs created with that tag)
+    GET    /healthz, GET /          (no token; / is the web page in ui/index.html)
 
-Every other call needs `Authorization: Bearer <token>` (the token file is
-read at start).
+Every other call needs `Authorization: Bearer <token>`. The token file is read
+at start; every non-empty line is a valid token (one per user, so one can be
+revoked without the others).
 """
 
 from __future__ import annotations
@@ -31,7 +33,7 @@ from pathlib import Path
 
 import httpx
 from fastapi import Depends, FastAPI, Header, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel, Field
 
 from image_graphs import IMAGE_SIZES, MODELS
@@ -41,7 +43,8 @@ COMFY = os.environ.get("COMFY_URL", "http://comfy-ltx:8188")
 OUT = Path(os.environ.get("COMFY_OUTPUT", "/out"))
 STATE = Path(os.environ.get("STATE_DIR", "/state"))
 INPUT = Path(os.environ.get("COMFY_INPUT", "/in"))
-TOKEN = (STATE / "token").read_text().strip()
+TOKENS = [t.strip() for t in (STATE / "token").read_text().splitlines() if t.strip() and not t.startswith("#")]
+UI = Path(__file__).parent / "ui" / "index.html"
 MAX_PENDING = int(os.environ.get("MAX_PENDING", "8"))
 SIZES = {"1280x704": (1280, 704), "960x544": (960, 544), "768x448": (768, 448),
          "704x1280": (704, 1280), "544x960": (544, 960)}
@@ -60,7 +63,8 @@ def _save() -> None:
 
 def auth(authorization: str = Header(default="")) -> None:
     scheme, _, token = authorization.partition(" ")
-    if scheme.lower() != "bearer" or not hmac.compare_digest(token.encode(), TOKEN.encode()):
+    ok = any(hmac.compare_digest(token.encode(), t.encode()) for t in TOKENS)
+    if scheme.lower() != "bearer" or not ok:
         raise HTTPException(401, "missing or wrong bearer token", headers={"WWW-Authenticate": "Bearer"})
 
 
@@ -71,6 +75,7 @@ class VideoRequest(BaseModel):
     size: str = "1280x704"
     negative_prompt: str | None = Field(None, max_length=2000)
     image: str | None = Field(None, description="base64 PNG/JPEG: first frame (image-to-video)")
+    tag: str | None = Field(None, max_length=32, description="free label; GET /v1/jobs?tag= lists by it")
 
 
 def _comfy(method: str, path: str, **kw) -> httpx.Response:
@@ -98,6 +103,7 @@ def _refresh(job: dict) -> dict:
     q = _comfy("GET", "/queue").json()
     if any(x[1] == job["prompt_id"] for x in q["queue_running"]):
         job["status"] = "running"
+        job.setdefault("started", time.time())
     else:
         pending = sorted(q["queue_pending"], key=lambda x: x[0])
         pos = [i for i, x in enumerate(pending) if x[1] == job["prompt_id"]]
@@ -110,12 +116,33 @@ def _refresh(job: dict) -> dict:
 
 
 def _public(job: dict) -> dict:
-    keys = ("id", "status", "created", "finished", "queue_position", "error", "seconds", "size", "seed", "mode",
-            "model")
+    keys = ("id", "status", "created", "started", "finished", "queue_position", "error", "seconds", "size", "seed",
+            "mode", "model", "prompt", "tag")
     d = {k: job[k] for k in keys if k in job}
+    d["kind"] = job.get("kind", "video")
     if job["status"] == "completed":
         d["content_url"] = f"/v1/{job.get('kind', 'video')}s/{job['id']}/content"
     return d
+
+
+@app.get("/", include_in_schema=False)
+def ui() -> HTMLResponse:
+    return HTMLResponse(UI.read_text(), headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/v1/jobs", dependencies=[Depends(auth)])
+def list_jobs(tag: str | None = None, limit: int = 60) -> dict:
+    with _lock:
+        sel = [j for j in jobs.values() if j.get("tag") == tag and j["status"] not in ("deleted", "cancelled")]
+        sel = sorted(sel, key=lambda j: j["created"], reverse=True)[:max(1, min(limit, 200))]
+        for j in sel:
+            if j["status"] in ("queued", "running"):
+                try:
+                    _refresh(j)
+                except httpx.HTTPError:
+                    pass
+        _save()
+        return {"data": [_public(j) for j in sel]}
 
 
 @app.get("/healthz")
@@ -154,7 +181,8 @@ def create(req: VideoRequest) -> dict:
     if r.status_code != 200:
         raise HTTPException(502, f"ComfyUI rejected the job: {r.text[:300]}")
     job = {"id": jid, "prompt_id": r.json()["prompt_id"], "status": "queued", "created": time.time(),
-           "seconds": req.seconds, "size": req.size, "seed": seed, "mode": "i2v" if image_name else "t2v"}
+           "seconds": req.seconds, "size": req.size, "seed": seed, "mode": "i2v" if image_name else "t2v",
+           "prompt": req.prompt, "tag": req.tag}
     with _lock:
         jobs[jid] = job
         _save()
@@ -166,6 +194,7 @@ class ImageRequest(BaseModel):
     model: str = "flux3-klein"
     size: str | None = None
     seed: int | None = Field(None, ge=0, le=2**32 - 1)
+    tag: str | None = Field(None, max_length=32)
 
 
 @app.post("/v1/images", status_code=202, dependencies=[Depends(auth)])
@@ -186,7 +215,8 @@ def create_image(req: ImageRequest) -> dict:
     if r.status_code != 200:
         raise HTTPException(502, f"ComfyUI rejected the job: {r.text[:300]}")
     job = {"id": jid, "kind": "image", "prompt_id": r.json()["prompt_id"], "status": "queued",
-           "created": time.time(), "model": req.model, "size": size, "seed": seed}
+           "created": time.time(), "model": req.model, "size": size, "seed": seed, "prompt": req.prompt,
+           "tag": req.tag}
     with _lock:
         jobs[jid] = job
         _save()

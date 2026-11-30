@@ -13,7 +13,11 @@ two containers:
 - `ltx-api` — `api/app.py` (FastAPI) on port 8190, all IPv4 addresses and no IPv6 (binding the
   Wi-Fi DHCP address made the container fail to start when Docker came up
   before the network after a reboot; a global IPv6 address would expose it
-  directly). Bearer token from
+  directly). a web page at `/` (`api/ui/index.html`:
+  image and video forms, a gallery of jobs tagged `web` with queue state,
+  "animate" to use a result as the first frame; asks for a token once and
+  keeps it in the browser). Bearer tokens (one per line, so a user's token
+  can be revoked alone) from
   `~/comfy-ltx/api/state/token` (600). Jobs are async:
 
 ```
