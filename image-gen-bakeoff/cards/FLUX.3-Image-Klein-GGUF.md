@@ -2,6 +2,17 @@
 license: other
 license_name: flux-kommunity-license
 license_link: LICENSE.md
+extra_gated_heading: "Accept Black Forest Labs' FLUX Kommunity License to access these files"
+extra_gated_prompt: >-
+  These are GGUF conversions of FLUX.3 Image Klein. The license below is
+  **Black Forest Labs' FLUX Kommunity License, not IPSupport's**: by agreeing you
+  accept Black Forest Labs' terms (non-commercial use; commercial use of outputs
+  only for Qualifying Users under US$5M annual revenue, with content filtering
+  and AI-output disclosure) and their
+  [Acceptable Use Policy](https://bfl.ai/legal/usage-policy).
+  IPSupport grants no license of its own and is not affiliated with or endorsed
+  by Black Forest Labs.
+extra_gated_button_content: "I agree to Black Forest Labs' FLUX Kommunity License"
 base_model:
   - black-forest-labs/flux-3-image-klein
   - black-forest-labs/flux-3-image-klein-base
@@ -16,6 +27,10 @@ tags:
 ---
 
 # FLUX.3 Image Klein — GGUF for stable-diffusion.cpp (Q8_0 … Q4_K)
+
+> **License: these files are under Black Forest Labs' FLUX Kommunity License,
+> not under a license of IPSupport's.** Access requires accepting Black Forest
+> Labs' terms; the rights come from Black Forest Labs, not from us.
 
 [FLUX.3 Image Klein](https://huggingface.co/black-forest-labs/flux-3-image-klein)
 (5.6B image transformer, Qwen3-VL-4B text encoder) converted to GGUF with

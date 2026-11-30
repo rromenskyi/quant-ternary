@@ -8,6 +8,9 @@ port clients reach. Jobs are asynchronous (a clip takes minutes):
     GET    /v1/videos/{id}          -> {"id", "status": queued|running|completed|failed, "queue_position"?, ...}
     GET    /v1/videos/{id}/content  -> video/mp4 (when completed)
     DELETE /v1/videos/{id}          -> cancels a queued/running job, deletes its file
+    POST   /v1/images               {"prompt", "model"?, "size"?, "seed"?} -> 202 {"id", "status"}
+           (models: flux3-klein, flux3-klein-base, z-image-turbo, ming-image-0.2)
+    GET    /v1/images/{id}, /v1/images/{id}/content (image/png), DELETE /v1/images/{id}
     GET    /healthz                 (no token)
 
 Every other call needs `Authorization: Bearer <token>` (the token file is
@@ -31,6 +34,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
+from image_graphs import IMAGE_SIZES, MODELS
 from ltx_graph import build
 
 COMFY = os.environ.get("COMFY_URL", "http://comfy-ltx:8188")
@@ -42,7 +46,7 @@ MAX_PENDING = int(os.environ.get("MAX_PENDING", "8"))
 SIZES = {"1280x704": (1280, 704), "960x544": (960, 544), "768x448": (768, 448),
          "704x1280": (704, 1280), "544x960": (544, 960)}
 
-app = FastAPI(title="LTX-2.5 video API", version="1.0")
+app = FastAPI(title="Spark video and image API", version="1.1")
 _lock = threading.Lock()
 _jobs_path = STATE / "jobs.json"
 jobs: dict = json.loads(_jobs_path.read_text()) if _jobs_path.exists() else {}
@@ -106,10 +110,11 @@ def _refresh(job: dict) -> dict:
 
 
 def _public(job: dict) -> dict:
-    keys = ("id", "status", "created", "finished", "queue_position", "error", "seconds", "size", "seed", "mode")
+    keys = ("id", "status", "created", "finished", "queue_position", "error", "seconds", "size", "seed", "mode",
+            "model")
     d = {k: job[k] for k in keys if k in job}
     if job["status"] == "completed":
-        d["content_url"] = f"/v1/videos/{job['id']}/content"
+        d["content_url"] = f"/v1/{job.get('kind', 'video')}s/{job['id']}/content"
     return d
 
 
@@ -156,38 +161,98 @@ def create(req: VideoRequest) -> dict:
     return _public(job)
 
 
-def _get(jid: str) -> dict:
-    job = jobs.get(jid)
-    if not job:
-        raise HTTPException(404, "no such video")
-    return job
+class ImageRequest(BaseModel):
+    prompt: str = Field(min_length=1, max_length=4000)
+    model: str = "flux3-klein"
+    size: str | None = None
+    seed: int | None = Field(None, ge=0, le=2**32 - 1)
 
 
-@app.get("/v1/videos/{jid}", dependencies=[Depends(auth)])
-def status(jid: str) -> dict:
+@app.post("/v1/images", status_code=202, dependencies=[Depends(auth)])
+def create_image(req: ImageRequest) -> dict:
+    if req.model not in MODELS:
+        raise HTTPException(422, f"model must be one of {sorted(MODELS)}")
+    builder, default_size = MODELS[req.model]
+    size = req.size or default_size
+    if size not in IMAGE_SIZES:
+        raise HTTPException(422, f"size must be one of {sorted(IMAGE_SIZES)}")
+    q = _comfy("GET", "/queue").json()
+    if len(q["queue_pending"]) >= MAX_PENDING:
+        raise HTTPException(429, f"queue is full ({MAX_PENDING} waiting); try later")
+    jid = uuid.uuid4().hex[:16]
+    seed = req.seed if req.seed is not None else random.randrange(2**32)
+    w, h = map(int, size.split("x"))
+    r = httpx.post(COMFY + "/prompt", json={"prompt": builder(req.prompt, seed, w, h, f"api/{jid}")}, timeout=60)
+    if r.status_code != 200:
+        raise HTTPException(502, f"ComfyUI rejected the job: {r.text[:300]}")
+    job = {"id": jid, "kind": "image", "prompt_id": r.json()["prompt_id"], "status": "queued",
+           "created": time.time(), "model": req.model, "size": size, "seed": seed}
     with _lock:
-        job = _refresh(_get(jid))
+        jobs[jid] = job
         _save()
     return _public(job)
 
 
-@app.get("/v1/videos/{jid}/content", dependencies=[Depends(auth)])
-def content(jid: str):
+def _get(jid: str, kind: str = "video") -> dict:
+    job = jobs.get(jid)
+    if not job or job.get("kind", "video") != kind:
+        raise HTTPException(404, f"no such {kind}")
+    return job
+
+
+def _status(jid: str, kind: str) -> dict:
     with _lock:
-        job = _refresh(_get(jid))
+        job = _refresh(_get(jid, kind))
+        _save()
+    return _public(job)
+
+
+def _content(jid: str, kind: str):
+    with _lock:
+        job = _refresh(_get(jid, kind))
         _save()
     if job["status"] != "completed":
-        raise HTTPException(409, f"video is {job['status']}")
+        raise HTTPException(409, f"{kind} is {job['status']}")
     path = (OUT / job["file"]).resolve()
     if not path.is_relative_to(OUT.resolve()) or not path.exists():
-        raise HTTPException(410, "video file is gone")
-    return FileResponse(path, media_type="video/mp4", filename=f"{jid}.mp4")
+        raise HTTPException(410, f"{kind} file is gone")
+    media = {".mp4": "video/mp4", ".png": "image/png", ".webm": "video/webm"}.get(path.suffix, "application/octet-stream")
+    return FileResponse(path, media_type=media, filename=f"{jid}{path.suffix}")
+
+
+@app.get("/v1/videos/{jid}", dependencies=[Depends(auth)])
+def status(jid: str) -> dict:
+    return _status(jid, "video")
+
+
+@app.get("/v1/videos/{jid}/content", dependencies=[Depends(auth)])
+def content(jid: str):
+    return _content(jid, "video")
+
+
+@app.get("/v1/images/{jid}", dependencies=[Depends(auth)])
+def image_status(jid: str) -> dict:
+    return _status(jid, "image")
+
+
+@app.get("/v1/images/{jid}/content", dependencies=[Depends(auth)])
+def image_content(jid: str):
+    return _content(jid, "image")
+
+
+@app.delete("/v1/images/{jid}", dependencies=[Depends(auth)])
+def delete_image(jid: str) -> dict:
+    return _delete(jid, "image")
 
 
 @app.delete("/v1/videos/{jid}", dependencies=[Depends(auth)])
 def delete(jid: str) -> dict:
+    return _delete(jid, "video")
+
+
+def _delete(jid: str, kind: str) -> dict:
     with _lock:
-        job = _refresh(_get(jid))
+        job = _refresh(_get(jid, kind))
         if job["status"] == "queued":
             _comfy("POST", "/queue", json={"delete": [job["prompt_id"]]})
         elif job["status"] == "running":

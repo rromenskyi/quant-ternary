@@ -1,13 +1,15 @@
-# LTX-2.5 on the DGX Spark, behind a token API
+# Image and video models on the DGX Spark, behind a token API
 
 Everything lives in `~/comfy-ltx` on the Spark (host user, no system changes);
 two containers:
 
 - `comfy-ltx` — ComfyUI 0.46 in `nvcr.io/nvidia/pytorch:26.10-py3` (arm64,
   GB10), venv in `~/comfy-ltx/venv` reusing the image's torch, models in
-  `~/comfy-ltx/models` (LTX-2.5 22B distilled bf16, Gemma 4 12B encoder bf16,
-  video/audio VAEs, x2 latent upscaler), `--base-directory /w`. 90 GB memory
-  limit. Listens on 127.0.0.1:8188 only.
+  `~/comfy-ltx/models`: LTX-2.5 22B distilled bf16 (Gemma 4 12B encoder bf16,
+  video/audio VAEs, x2 latent upscaler) and, for images, FLUX.3 Image Klein
+  distilled + base (Qwen3-VL-4B, FLUX.2 VAE), Z-Image Turbo (Qwen3-4B, FLUX.1
+  VAE), Ming-Image 0.2 Design (ComfyUI's int8 Ling encoder), all bf16;
+  `--base-directory /w`. 90 GB memory limit. Listens on 127.0.0.1:8188 only.
 - `ltx-api` — `api/app.py` (FastAPI) on the LAN address only (port 8190), Bearer token from
   `~/comfy-ltx/api/state/token` (600). Jobs are async:
 
@@ -16,8 +18,14 @@ POST   /v1/videos               {"prompt", "seconds" 1-10, "seed"?, "size"?, "ne
 GET    /v1/videos/{id}          queued | running | completed | failed (+ queue_position)
 GET    /v1/videos/{id}/content  video/mp4
 DELETE /v1/videos/{id}
+POST   /v1/images               {"prompt", "model"?, "size"?, "seed"?}
+GET    /v1/images/{id}, /v1/images/{id}/content (image/png), DELETE /v1/images/{id}
 GET    /healthz                 no token
 ```
+
+Image models (`api/image_graphs.py`, the bake-off settings): `flux3-klein`
+(default, ~22 s at 1920x1088, ~31 s after a model switch), `flux3-klein-base`
+(~128-142 s), `z-image-turbo` (15-22 s), `ming-image-0.2` (2560x1440, 46-55 s).
 
 Sizes: 1280x704 (default), 960x544, 768x448, 704x1280, 544x960. `image`
 makes it image-to-video (first frame). At most 8 jobs waiting.
