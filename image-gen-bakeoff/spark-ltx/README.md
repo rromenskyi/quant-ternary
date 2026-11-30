@@ -10,7 +10,10 @@ two containers:
   distilled + base (Qwen3-VL-4B, FLUX.2 VAE), Z-Image Turbo (Qwen3-4B, FLUX.1
   VAE), Ming-Image 0.2 Design (ComfyUI's int8 Ling encoder), all bf16;
   `--base-directory /w`. 90 GB memory limit. Listens on 127.0.0.1:8188 only.
-- `ltx-api` — `api/app.py` (FastAPI) on the LAN address only (port 8190), Bearer token from
+- `ltx-api` — `api/app.py` (FastAPI) on port 8190, all IPv4 addresses and no IPv6 (binding the
+  Wi-Fi DHCP address made the container fail to start when Docker came up
+  before the network after a reboot; a global IPv6 address would expose it
+  directly). Bearer token from
   `~/comfy-ltx/api/state/token` (600). Jobs are async:
 
 ```
@@ -44,7 +47,7 @@ docker run -d --name comfy-ltx --restart unless-stopped --user $(id -u):$(id -g)
   --gpus all --ipc=host --memory=90g --memory-swap=90g -p 127.0.0.1:8188:8188 \
   -v ~/comfy-ltx:/w nvcr.io/nvidia/pytorch:26.10-py3 bash /w/start.sh
 docker run -d --name ltx-api --restart unless-stopped --user $(id -u):$(id -g) \
-  -e HOME=/app --network ltx-net -p <lan-ip>:8190:8190 -v ~/comfy-ltx/api:/app \
+  -e HOME=/app --network ltx-net -p 0.0.0.0:8190:8190 -v ~/comfy-ltx/api:/app \
   -v ~/comfy-ltx/api/state:/state -v ~/comfy-ltx/output/api:/out/api -v ~/comfy-ltx/input:/in python:3.12-slim bash /app/start_api.sh
 ```
 
