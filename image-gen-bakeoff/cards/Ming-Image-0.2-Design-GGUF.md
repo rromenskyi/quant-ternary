@@ -35,32 +35,41 @@ encoder in bf16 or GGUF, not in ComfyUI's int8.
 
 | File | Size | Peak GPU memory¹ | LPIPS to bf16 ↓ | SSIM ↑ | PSNR |
 |---|---|---|---|---|---|
-| bf16 original (reference) | 12.3 GB + 36.7 GB encoder | 46.4 GiB | — | — | — |
-| **`ming-image-0.2-design-q8_0.gguf`** | **6.54 GB** | **26.6 GiB** | **0.235** | **0.808** | **19.6** |
-| `ming-image-0.2-design-q6_K.gguf` | 5.05 GB | 25.2 GiB | 0.435 | 0.658 | 15.0 |
-| `ming-image-0.2-design-q4_K.gguf` | 3.47 GB | 23.7 GiB | 0.566 | 0.555 | 12.4 |
+| bf16 original (reference) | 12.3 GB + 36.7 GB encoder | 46.2 GiB | — | — | — |
+| **`ming-image-0.2-design-q8_0.gguf`** | **6.54 GB** | **26.4 GiB** | **0.184** | **0.850** | **21.3** |
+| `ming-image-0.2-design-q6_K.gguf` | 5.05 GB | 25.0 GiB | 0.205 | 0.831 | 20.3 |
+| `ming-image-0.2-design-q4_K.gguf` | 3.47 GB | 23.5 GiB | 0.336 | 0.731 | 17.1 |
 | `text-encoder-ling-mini-2.0-ming-image-0.2-q8_0.gguf` | 19.5 GB | (rows above) | | | |
-| `text-encoder-ling-mini-2.0-ming-image-0.2-q4_K.gguf` | 10.5 GB | 15.7 GiB with the Q4_K transformer | 0.574² | 0.549² | 12.2² |
+| `text-encoder-ling-mini-2.0-ming-image-0.2-q4_K.gguf` | 10.5 GB | 15.5 GiB with the Q4_K transformer | 0.382² | 0.696² | 16.2² |
 | `tokenizer.json` | | required by `--tokenizer` | | | |
 
 ¹ Whole `sd-cli` process at Ming's native 2560×1440 with `--offload-to-cpu
---vae-tiling`, on an A100. The peak is the text-encoder stage: the Q8_0
-encoder alone is 17.2 GiB in memory. The quantized rows use the Q8_0 encoder.
+--vae-tiling`. The peak is the text-encoder stage: the Q8_0 encoder alone is
+17.2 GiB in memory. The quantized rows use the Q8_0 encoder.
 ² Q4_K transformer **and** Q4_K text encoder together.
 
-**On a 16 GB card.** Rerun with `--max-vram 15` (a 16 GB card's budget), both builds tried ran: Q8_0 transformer + Q8_0 encoder peaked at 15.5 GiB at 2560×1440 (61 s a frame on the A100) and also at 1920×1088, Q4_K + Q4_K encoder at 14.8 GiB: stable-diffusion.cpp streams the weights within the budget. Measured on CUDA; on Vulkan (Intel Arc, AMD) the same flags should behave alike but were not tested.
+**On a 16 GB card.** With `--max-vram 15` (a 16 GB card's budget) both builds
+tried ran: Q8_0 transformer + Q8_0 encoder peaked at 15.5 GiB at 2560×1440 and
+at 1920×1088, Q4_K + Q4_K encoder at 14.8 GiB: stable-diffusion.cpp streams the
+weights within the budget. Measured on CUDA; on Vulkan (Intel Arc, AMD) the same
+flags should behave alike but were not tested.
 
-Ming is the most sensitive of the image models we quantized. **Use Q8_0**:
-at the same seed it keeps the bf16 layout with changed details (lettering,
-small objects). From Q6_K down the picture changes — other layouts, at Q4_K
-sometimes an extra person. The encoder costs little on top: Q4_K transformer
-with Q4_K encoder is as close to bf16 as with the Q8_0 encoder.
+**Use Q8_0**; Q6_K is close. Both keep the bf16 layout at the same seed with
+changed details (lettering, small objects); Q4_K changes more.
+
+**Norm weights are f32 in these files** (updated 2026-11-30).
+stable-diffusion.cpp's converter quantizes 1-D tensors along with the matrices
+unless told otherwise: norm weights, `cap_embedder.0` and, in the encoder's MoE,
+the router's `expert_bias`. The first upload of this repo had them quantized
+(Q8_0 was then at LPIPS 0.235, Q6_K at 0.435, Q4_K at 0.566). The files here
+were converted again with every 1-D tensor kept in f32 and checked.
 
 How it was measured: 6 photographic prompts (period scenes, 1954–1976), seed 1,
-12 steps, euler, CFG 1, 2560×1440, through `sd-cli` for every build; each
-image compared with the bf16 build's image of the same prompt (LPIPS AlexNet,
-SSIM and PSNR on 8-bit RGB). stable-diffusion.cpp is deterministic (a bf16
-rerun gives byte-identical images), so the differences are the quantization's.
+12 steps, euler, CFG 1, 2560×1440, through `sd-cli` for every build, on an
+NVIDIA GB10; each image compared with the bf16 build's image of the same prompt
+(LPIPS AlexNet, SSIM and PSNR on 8-bit RGB). stable-diffusion.cpp is
+deterministic (a bf16 rerun gives byte-identical images), so the differences
+are the quantization's.
 
 ## The 0.2 text encoder
 
@@ -90,11 +99,11 @@ The VAE is `vae/ming_image_vae_bf16.safetensors` in
 
 ## Method and code
 
-Transformer converted with `sd-cli -M convert --type <q8_0|q6_K|q4_K>` from
+Transformer converted with `sd-cli -M convert --type <q8_0|q6_K|q4_K>` (every 1-D tensor kept in f32 with `--tensor-type-rules`) from
 ComfyUI's `ming_image_0.2_design_bf16.safetensors`; encoder built as above
 and converted the same way. Scripts and full results:
 [rromenskyi/quant-ternary](https://github.com/rromenskyi/quant-ternary),
-`image-gen-bakeoff/` (`poc/ming_te_02.py`, `poc/convert_ming.sh`,
+`image-gen-bakeoff/` (`poc/ming_te_02.py`, `spark-ltx/img_convert.sh`,
 `poc/eval_sdcpp.py`, `docs/FINDINGS.md`).
 
 ## The IPSupport local-AI stack

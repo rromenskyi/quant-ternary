@@ -44,38 +44,45 @@ the same runtime.
 
 | File | Size | Peak GPU memory¹ | LPIPS to bf16 ↓ | SSIM ↑ | PSNR |
 |---|---|---|---|---|---|
-| bf16 original (reference) | 11.1 GB | 17.8 GiB | — | — | — |
-| **`flux-3-image-klein-q8_0.gguf`** | **5.99 GB** | **10.4 GiB** | **0.054** | **0.934** | **26.7** |
-| `flux-3-image-klein-q6_K.gguf` | 4.67 GB | 9.3 GiB | 0.072 | 0.912 | 24.6 |
-| `flux-3-image-klein-q5_K.gguf` | 3.95 GB | 8.8 GiB | 0.123 | 0.852 | 21.3 |
-| `flux-3-image-klein-q4_K.gguf` | 3.27 GB | 8.2 GiB | 0.194 | 0.771 | 19.6 |
-| `text-encoder-qwen3-vl-4b-q8_0.gguf` | 4.72 GB | (in every row above) | | | |
-| `text-encoder-qwen3-vl-4b-q4_K.gguf` | 2.50 GB | 6.5 GiB with the Q4_K transformer | 0.235² | 0.725² | 17.9² |
-| `flux-3-image-klein-base-q8_0.gguf` | 5.97 GB | 10.4 GiB | 0.117³ | 0.890³ | 22.9³ |
-| `flux-3-image-klein-base-q4_K.gguf` | 3.25 GB | 8.2 GiB | 0.349³ | 0.670³ | 15.2³ |
+| bf16 original (reference) | 11.1 GB | 17.6 GiB | — | — | — |
+| **`flux-3-image-klein-q8_0.gguf`** | **5.99 GB** | **10.2 GiB** | **0.046** | **0.945** | **28.3** |
+| `flux-3-image-klein-q6_K.gguf` | 4.67 GB | 9.3 GiB | 0.072³ | 0.912³ | 24.6³ |
+| `flux-3-image-klein-q5_K.gguf` | 3.95 GB | 8.8 GiB | 0.123³ | 0.852³ | 21.3³ |
+| `flux-3-image-klein-q4_K.gguf` | 3.27 GB | 8.0 GiB | 0.219 | 0.750 | 19.6 |
+| `text-encoder-qwen3-vl-4b-q8_0.gguf` | 4.7 GB | (in every row above) | | | |
+| `text-encoder-qwen3-vl-4b-q4_K.gguf` | 2.5 GB | 6.3 GiB with the Q4_K transformer | 0.215² | 0.744² | 18.8² |
+| `flux-3-image-klein-base-q8_0.gguf` | 5.97 GB | 10.4 GiB | 0.117⁴ | 0.890⁴ | 22.9⁴ |
+| `flux-3-image-klein-base-q4_K.gguf` | 3.25 GB | 8.2 GiB | 0.349⁴ | 0.670⁴ | 15.2⁴ |
 
 ¹ Whole `sd-cli` process at 1920×1088 with `--offload-to-cpu --vae-tiling`
-(text encoder, transformer and VAE decode run one after another), on an
-A100. GiB as `nvidia-smi` reports it.
-The Q-rows use the Q8_0 text encoder.
-Rerun with `--max-vram 15` (a 16 GB card's budget), Q8_0 ran unchanged: 10.4 GiB, 29 s a frame on the A100. Measured on CUDA; on Vulkan (Intel Arc, AMD) not tested.
+(text encoder, transformer and VAE decode run one after another). The
+transformer rows use the Q8_0 text encoder. With `--max-vram 15` (a 16 GB
+card's budget) Q8_0 ran unchanged.
 ² Q4_K transformer **and** Q4_K text encoder together.
-³ Base model against base bf16 (peak 17.8 GiB), 3 prompts, 50 steps, CFG 3.5:
-the base model drifts more than the distilled one, as 50 guided steps add
-up the error; use its Q8_0.
+³ Measured on the first build of these files (before the update below, with
+the earlier encoder; 12 prompts, A100).
+⁴ Base model against base bf16, 3 prompts, 50 steps, CFG 3.5, with the earlier
+encoder: the guided 50-step base drifts more than the distilled model.
 
-**Q8_0 is the one to use**: at the same seed it draws practically the
-bf16 picture (LPIPS 0.05), in 10.4 GiB. Lower builds keep the scene and the
-quality but move details and poses further from the original; FLUX.3 Klein is
-unusually robust to this — even Q4_K keeps the composition. Keep the text
-encoder at Q8_0 unless memory is very tight: quantizing it to Q4_K costs more
-than going from Q5_K to Q4_K on the transformer.
+**Q8_0 is the one to use**: at the same seed it draws practically the bf16
+picture (LPIPS 0.05) in about 10 GiB. Lower builds keep the scene and the
+quality but move details and poses further from the original; FLUX.3 Klein's
+transformer is unusually robust — even Q4_K keeps the composition.
 
-How it was measured: 12 photographic prompts (period scenes, 1954–2003), seed
-1, 16 steps, euler, CFG 1, 1920×1088, through `sd-cli` for every build; each
-image compared with the bf16 build's image of the same prompt (LPIPS AlexNet,
-SSIM and PSNR on 8-bit RGB). The runtime is deterministic: rerunning bf16
-gives byte-identical images, so all differences come from quantization.
+**Text encoder updated 2026-11-30: norm weights in f32.** stable-diffusion.cpp's
+converter quantizes 1-D norm weights along with the matrices unless told
+otherwise. The transformer kept its norms in BF16 anyway (its Q8_0 files are
+byte-identical to the first upload; the K-quant files were rebuilt too), but
+the Qwen3-VL encoder had them in Q8_0. Every file here was converted again with
+each 1-D tensor in f32 and checked; with them Q8_0 went from LPIPS 0.054 to 0.046 and Q4_K + Q4_K encoder
+from 0.235 to 0.215.
+
+How it was measured: photographic prompts (period scenes, 1954–2003), seed 1,
+16 steps, euler, CFG 1, 1920×1088, through `sd-cli` for every build; each image
+compared with the bf16 build's image of the same prompt (LPIPS AlexNet, SSIM
+and PSNR on 8-bit RGB). Current rows: 6 prompts on an NVIDIA GB10; rows marked
+³: 12 prompts on an A100. The runtime is deterministic: rerunning bf16 gives
+byte-identical images, so all differences come from quantization.
 
 ## Usage (stable-diffusion.cpp)
 
@@ -98,8 +105,8 @@ its FLUX.3 docs); that mode was not tested with these files.
 
 ## Method and code
 
-Converted with `sd-cli -M convert --type <q8_0|q6_K|q5_K|q4_K>` from
-ComfyUI's bf16 repackaging (`flux-3-image-klein-comfy`, transformer and text
+Converted with `sd-cli -M convert --type <q8_0|q6_K|q5_K|q4_K>` (encoders with every
+1-D tensor kept in f32 via `--tensor-type-rules`) from ComfyUI's bf16 repackaging (`flux-3-image-klein-comfy`, transformer and text
 encoder). Scripts and full results:
 [rromenskyi/quant-ternary](https://github.com/rromenskyi/quant-ternary),
 `image-gen-bakeoff/` (`poc/convert_all.sh`, `poc/eval_sdcpp.py`, `docs/FINDINGS.md`).

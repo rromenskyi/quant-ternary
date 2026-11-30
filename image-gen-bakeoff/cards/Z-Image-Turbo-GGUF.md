@@ -35,37 +35,33 @@ same runtime.
 
 | File | Size | Peak GPU memory¹ | LPIPS to bf16 ↓ | SSIM ↑ | PSNR |
 |---|---|---|---|---|---|
-| bf16 original (reference) | 12.3 GB | 20.6 GiB | — | — | — |
-| **`z-image-turbo-q8_0.gguf`** | **6.54 GB** | **11.8 GiB** | **0.156** | **0.836** | **20.9** |
-| `z-image-turbo-q6_K.gguf` | 5.05 GB | 10.4 GiB | 0.388 | 0.662 | 15.1 |
-| `z-image-turbo-q4_K.gguf` | 3.47 GB | 9.0 GiB | 0.485 | 0.595 | 13.3 |
+| bf16 original (reference) | 12.3 GB | 20.4 GiB | — | — | — |
+| **`z-image-turbo-q8_0.gguf`** | **6.54 GB** | **11.6 GiB** | **0.109** | **0.880** | **23.2** |
+| `z-image-turbo-q6_K.gguf` | 5.05 GB | 10.2 GiB | 0.164 | 0.830 | 21.2 |
+| `z-image-turbo-q4_K.gguf` | 3.47 GB | 8.8 GiB | 0.336 | 0.701 | 16.7 |
 | `text-encoder-qwen3-4b-q8_0.gguf` | 4.27 GB | (in every row above) | | | |
 
 ¹ Whole `sd-cli` process at 1920×1088 with `--offload-to-cpu --vae-tiling`
-(text encoder, transformer and VAE decode run one after another), on an A100.
-The quantized rows use the Q8_0 text encoder.
-Rerun with `--max-vram 15` (a 16 GB card's budget), Q8_0 ran unchanged: 11.8 GiB, 24 s a frame on the A100. Measured on CUDA; on Vulkan (Intel Arc, AMD) not tested.
+(text encoder, transformer and VAE decode run one after another). The
+quantized rows use the Q8_0 text encoder. With `--max-vram 15` (a 16 GB card's
+budget) Q8_0 ran unchanged.
 
-Z-Image-Turbo is more sensitive to quantization than FLUX.3 Klein: with 8
-sampling steps an early difference is never averaged out. Both halves
-matter — separately, at Q8_0:
+**Use Q8_0**; Q6_K is a close second. At the same seed Q8_0 and Q6_K keep the
+bf16 composition with small changes; Q4_K keeps the scene but changes more.
 
-| Only this part quantized to Q8_0 | LPIPS to bf16 | SSIM |
-|---|---|---|
-| text encoder (transformer bf16) | 0.080 | 0.906 |
-| transformer (text encoder bf16) | 0.123 | 0.866 |
-| both (the Q8_0 row above) | 0.156 | 0.836 |
-
-**Use Q8_0.** At the same seed it keeps the bf16 composition with small
-changes. Q6_K and Q4_K still give clean, plausible images, but at the same
-seed they are different pictures (other poses, other furniture), so they are
-for 8 GB cards, not for reproducing a bf16 result.
+**Norm weights are f32 in these files** (updated 2026-11-30).
+stable-diffusion.cpp's converter quantizes 1-D norm weights along with the
+matrices unless told otherwise; the first upload of this repo had them in
+Q8_0 (Q8_0 was then at LPIPS 0.156, Q6_K at 0.388). The files here were
+converted again with those tensors kept in f32 and checked: no 1-D tensor is
+quantized.
 
 How it was measured: 6 photographic prompts (period scenes, 1954–1976), seed 1,
-8 steps, CFG 1, 1920×1088, through `sd-cli` for every build; each image
-compared with the bf16 build's image of the same prompt (LPIPS AlexNet, SSIM
-and PSNR on 8-bit RGB). Rerunning bf16 gives byte-identical images: the
-differences come from quantization only.
+8 steps, CFG 1, 1920×1088, through `sd-cli` for every build, on an NVIDIA GB10;
+each image compared with the bf16 build's image of the same prompt (LPIPS
+AlexNet, SSIM and PSNR on 8-bit RGB). stable-diffusion.cpp is deterministic: a
+bf16 rerun gives byte-identical images, so the differences are the
+quantization's.
 
 ## Usage (stable-diffusion.cpp)
 
@@ -83,11 +79,11 @@ The VAE is FLUX.1's autoencoder (`split_files/vae/ae.safetensors` in
 
 ## Method and code
 
-Converted with `sd-cli -M convert --type <q8_0|q6_K|q4_K>` from ComfyUI's bf16
+Converted with `sd-cli -M convert --type <q8_0|q6_K|q4_K>` and `--tensor-type-rules` keeping every norm weight in f32, from ComfyUI's bf16
 repackaging ([Comfy-Org/z_image_turbo](https://huggingface.co/Comfy-Org/z_image_turbo):
 `z_image_turbo_bf16.safetensors`, `qwen_3_4b.safetensors`). Scripts and full
 results: [rromenskyi/quant-ternary](https://github.com/rromenskyi/quant-ternary),
-`image-gen-bakeoff/` (`poc/convert_all.sh`, `poc/eval_sdcpp.py`, `docs/FINDINGS.md`).
+`image-gen-bakeoff/` (`spark-ltx/img_convert.sh`, `poc/eval_sdcpp.py`, `docs/FINDINGS.md`).
 
 ## The IPSupport local-AI stack
 

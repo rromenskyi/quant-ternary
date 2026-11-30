@@ -146,7 +146,66 @@ encoder, looks like Ming in ComfyUI with the official int8 encoder.
 - The ComfyUI templates' saved `extra.prompt` metadata references files
   (an LTX vocoder) the graph does not use: ignore it when checking downloads.
 
-## 6. Published (2026-11-29)
+## 6. stable-diffusion.cpp quantizes norm weights (2026-11-30)
+
+`sd-cli -M convert --type q8_0|qN_K` quantizes 1-D tensors along with the
+matrices: RMSNorm/LayerNorm weights (`input_layernorm`, `q_norm`, `k_norm`,
+`norm1`, `cap_embedder.0` — an RMSNorm in Z-Image/Ming — `ln_q`), and in Ling's
+MoE the router `expert_bias`. llama.cpp never quantizes these. In the builds
+of section 4 (header read of the published files): FLUX.3's DiT kept its
+norms in BF16 (so it barely moved even at Q4_K), but its Qwen3-VL encoder had
+197 Q8_0 norms, Z-Image's DiT 204 and encoder 145, Ming's DiT 204 and encoder
+202. The "Z-Image and Ming are sensitive to quantization" reading of section 4
+was largely this.
+
+Found on LTX-2.5 (on the Spark, `spark-ltx/ltx_eval.sh` + `ltx_metrics.py`:
+3 period prompts, seed 1, 97 frames 960x544, one distilled pass through
+`ltx25-distilled-t2v.dgl`, every 8th frame vs bf16). With the default
+converter every quant was equally far from bf16 (LPIPS 0.67-0.68 from Q8_0 to
+Q3_K, Q3_K "better" than Q8_0) and the clips had lost the prompt's period look
+(16 mm / Super 8 / VHS came out as modern cinema). Controls: Q8_0 DiT + bf16
+encoder 0.146; bf16 DiT + Q8_0 encoder 0.680: the Gemma encoder's quantized
+norms. Converted again with
+`--tensor-type-rules 'norm\.weight$=f32,layer_scalar=f32'`:
+
+| LTX-2.5 build (norms f32) | LPIPS | SSIM | PSNR |
+|---|---|---|---|
+| encoder Q8_0 only | 0.099 | 0.879 | 26.3 |
+| Q8_0 (+ encoder Q8_0) | 0.142 | 0.842 | 24.2 |
+| Q6_K | 0.168 | 0.806 | 23.4 |
+| Q5_K | 0.207 | 0.773 | 21.9 |
+| Q4_K | 0.251 | 0.746 | 21.2 |
+| Q3_K | 0.344 | 0.672 | 19.1 |
+| Q4_K + encoder Q4_K | 0.385 | 0.609 | 17.8 |
+
+Pictures: `img/ltx-quant-sheet-norms-quantized.jpg`, `img/ltx-quant-sheet-norms-f32.jpg`
+(middle frames). Published as roman220220/LTX-2.5-GGUF (gated: Lightricks'
+LTX-2.x Community License). The image models are converted again with the
+wider rule set in `spark-ltx/img_convert.sh`, a check that no 1-D tensor is
+left quantized, and measured again on the Spark (`results/gguf-eval-spark-normf32.json`: 6
+prompts, seed 1, GB10; bf16 references rendered there too):
+
+| build (all 1-D tensors f32) | before (section 4) | after: LPIPS | SSIM | PSNR |
+|---|---|---|---|---|
+| FLUX.3 Klein Q8_0 | 0.054 | 0.046 | 0.945 | 28.3 |
+| FLUX.3 Klein Q4_K | 0.194 | 0.219 | 0.750 | 19.6 |
+| FLUX.3 Klein Q4_K + encoder Q4_K | 0.235 | 0.215 | 0.744 | 18.8 |
+| Z-Image Turbo Q8_0 | 0.156 | 0.109 | 0.880 | 23.2 |
+| Z-Image Turbo Q6_K | 0.388 | 0.164 | 0.830 | 21.2 |
+| Z-Image Turbo Q4_K | 0.485 | 0.336 | 0.701 | 16.7 |
+| Ming 0.2 Q8_0 | 0.235 | 0.184 | 0.850 | 21.3 |
+| Ming 0.2 Q6_K | 0.435 | 0.205 | 0.831 | 20.3 |
+| Ming 0.2 Q4_K | 0.566 | 0.336 | 0.731 | 17.1 |
+| Ming 0.2 Q4_K + encoder Q4_K | 0.574 | 0.382 | 0.696 | 16.2 |
+
+(FLUX Q4_K's 0.194 → 0.219 is the prompt set: 12 prompts then, 6 now.) The
+wider rule set also had to keep `cap_embedder.0.weight` (an RMSNorm),
+`expert_bias` (Ling's MoE router) and `ln_*` (Ling's vision merger) in f32;
+`img_queue2.sh` refuses to measure while any 1-D tensor is quantized. All
+image GGUFs on HF were replaced with these builds (FLUX.3's Q8_0 transformers
+came out byte-identical and stayed), cards updated, Kaggle re-mirrored.
+
+## 7. Published (2026-11-29)
 
 - [roman220220/FLUX.3-Image-Klein-GGUF](https://huggingface.co/roman220220/FLUX.3-Image-Klein-GGUF):
   distilled Q8_0/Q6_K/Q5_K/Q4_K, base Q8_0/Q4_K, Qwen3-VL-4B encoder Q8_0/Q4_K;
@@ -161,7 +220,7 @@ Only measured builds were uploaded (Z-Image/Ming Q5_K and the base model's
 Q6_K/Q5_K were converted but not measured, so not published). The RunPod pod
 was terminated after copying every result (`data/`, git-ignored).
 
-## 7. Pending
+## 8. Pending
 
 - LTX-2.5 and Wan 2.2 A14B GGUF builds and checks (the first attempt on the
   pod ran out of staging space).
