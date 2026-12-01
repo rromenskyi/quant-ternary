@@ -14,7 +14,8 @@ two containers:
   only; `spark-caddy` publishes it as `https://spark.ipsupport.biz:8190`. It
   also serves a web page at `/` (`api/ui/index.html`: image and video forms,
   a gallery of jobs tagged `web` with queue state, "animate" to use a result
-  as the first frame; asks for a token once and keeps it in the browser).
+  as the first frame, "edit" to use it as the photo to edit; asks for a token
+  once and keeps it in the browser).
   Bearer tokens, one per line so a user's token can be revoked alone, from
 `~/comfy-ltx/api/state/token` (600). Jobs are async:
 
@@ -23,7 +24,7 @@ POST   /v1/videos               {"prompt", "seconds" 1-10, "seed"?, "size"?, "ne
 GET    /v1/videos/{id}          queued | running | completed | failed (+ queue_position)
 GET    /v1/videos/{id}/content  video/mp4
 DELETE /v1/videos/{id}
-POST   /v1/images               {"prompt", "model"?, "size"?, "seed"?}
+POST   /v1/images               {"prompt", "model"?, "size"?, "seed"?, "image"?: base64, "megapixels"? 0.25-2}
 GET    /v1/images/{id}, /v1/images/{id}/content (image/png), DELETE /v1/images/{id}
 GET    /healthz                 no token
 ```
@@ -31,6 +32,18 @@ GET    /healthz                 no token
 Image models (`api/image_graphs.py`, the bake-off settings): `flux3-klein`
 (default, ~22 s at 1920x1088, ~31 s after a model switch), `flux3-klein-base`
 (~128-142 s), `z-image-turbo` (15-22 s), `ming-image-0.2` (2560x1440, 46-55 s).
+
+Editing: with `image` the prompt is an instruction for that photo ("add a thick
+mustache"). FLUX.3 Klein (both) and Ming do it, Z-Image cannot (422). The
+photo is scaled to `megapixels` (default 1) and the result keeps its shape, so
+`size` is refused with `image`; an explicit size with another aspect shifted
+the framing and weakened the edit in our test. Klein uses ComfyUI's stock edit
+graph (`ReferenceMultiLatent`) without its Qwen3.5 prompt upsampler, Ming
+`TextEncodeMingImageEdit`. Measured on a 1000x1333 portrait: Klein 22-33 s at
+1 MP (880x1168 out), 50 s at 2 MP; Klein base 117 s; Ming 43-54 s. English
+instructions work best: "приделай ему густые усы" also added a beard. The
+uploaded photo sits in ComfyUI's input folder as `api_<id>.png` until the job
+is deleted.
 
 Sizes: 1280x704 (default), 960x544, 768x448, 704x1280, 544x960. `image`
 makes it image-to-video (first frame). At most 8 jobs waiting.

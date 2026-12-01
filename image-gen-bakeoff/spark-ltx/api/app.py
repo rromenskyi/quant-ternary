@@ -8,8 +8,10 @@ port clients reach. Jobs are asynchronous (a clip takes minutes):
     GET    /v1/videos/{id}          -> {"id", "status": queued|running|completed|failed, "queue_position"?, ...}
     GET    /v1/videos/{id}/content  -> video/mp4 (when completed)
     DELETE /v1/videos/{id}          -> cancels a queued/running job, deletes its file
-    POST   /v1/images               {"prompt", "model"?, "size"?, "seed"?} -> 202 {"id", "status"}
-           (models: flux3-klein, flux3-klein-base, z-image-turbo, ming-image-0.2)
+    POST   /v1/images               {"prompt", "model"?, "size"?, "seed"?, "image"?: base64, "megapixels"?}
+                                    -> 202 {"id", "status"}
+           (models: flux3-klein, flux3-klein-base, z-image-turbo, ming-image-0.2; with "image"
+           the prompt is an edit instruction for that photo, all but z-image-turbo)
     GET    /v1/images/{id}, /v1/images/{id}/content (image/png), DELETE /v1/images/{id}
     GET    /v1/jobs?tag=&limit=     -> {"data": [...]} newest first (jobs created with that tag)
     GET    /healthz, GET /          (no token; / is the web page in ui/index.html)
@@ -49,7 +51,7 @@ MAX_PENDING = int(os.environ.get("MAX_PENDING", "8"))
 SIZES = {"1280x704": (1280, 704), "960x544": (960, 544), "768x448": (768, 448),
          "704x1280": (704, 1280), "544x960": (544, 960)}
 
-app = FastAPI(title="Spark video and image API", version="1.1")
+app = FastAPI(title="Spark video and image API", version="1.2")
 _lock = threading.Lock()
 _jobs_path = STATE / "jobs.json"
 jobs: dict = json.loads(_jobs_path.read_text()) if _jobs_path.exists() else {}
@@ -99,6 +101,13 @@ def _refresh(job: dict) -> dict:
             item = (out.get("images") or out.get("videos") or out.get("gifs"))[0]
             job.update(status="completed", file=str(Path(item.get("subfolder", "")) / item["filename"]),
                        finished=time.time())
+            if job.get("mode") == "edit":  # the size follows the photo: read it from the PNG header
+                try:
+                    with open(OUT / job["file"], "rb") as f:
+                        hdr = f.read(24)
+                    job["size"] = f"{int.from_bytes(hdr[16:20], 'big')}x{int.from_bytes(hdr[20:24], 'big')}"
+                except OSError:
+                    pass
         return job
     q = _comfy("GET", "/queue").json()
     if any(x[1] == job["prompt_id"] for x in q["queue_running"]):
@@ -117,7 +126,7 @@ def _refresh(job: dict) -> dict:
 
 def _public(job: dict) -> dict:
     keys = ("id", "status", "created", "started", "finished", "queue_position", "error", "seconds", "size", "seed",
-            "mode", "model", "prompt", "tag")
+            "mode", "megapixels", "model", "prompt", "tag")
     d = {k: job[k] for k in keys if k in job}
     d["kind"] = job.get("kind", "video")
     if job["status"] == "completed":
@@ -154,6 +163,20 @@ def healthz() -> dict:
         raise HTTPException(503, f"ComfyUI unreachable: {type(e).__name__}")
 
 
+def _upload(b64: str, jid: str) -> str:
+    """Put a base64 PNG/JPEG into ComfyUI's input folder as api_<jid>.png (removed
+    again when the job is deleted); returns the name LoadImage takes."""
+    try:
+        raw = base64.b64decode(b64, validate=True)
+    except Exception:
+        raise HTTPException(422, "image is not valid base64")
+    if len(raw) > 20 * 2**20:
+        raise HTTPException(413, "image over 20 MB")
+    r = _comfy("POST", "/upload/image", files={"image": (f"api_{jid}.png", raw)},
+               data={"type": "input", "overwrite": "true"}).json()
+    return r["name"] if not r.get("subfolder") else f"{r['subfolder']}/{r['name']}"
+
+
 @app.post("/v1/videos", status_code=202, dependencies=[Depends(auth)])
 def create(req: VideoRequest) -> dict:
     if req.size not in SIZES:
@@ -163,17 +186,7 @@ def create(req: VideoRequest) -> dict:
         raise HTTPException(429, f"queue is full ({MAX_PENDING} waiting); try later")
     jid = uuid.uuid4().hex[:16]
     seed = req.seed if req.seed is not None else random.randrange(2**32)
-    image_name = None
-    if req.image:
-        try:
-            raw = base64.b64decode(req.image, validate=True)
-        except Exception:
-            raise HTTPException(422, "image is not valid base64")
-        if len(raw) > 20 * 2**20:
-            raise HTTPException(413, "image over 20 MB")
-        r = _comfy("POST", "/upload/image", files={"image": (f"api_{jid}.png", raw)},
-                   data={"type": "input", "overwrite": "true"}).json()
-        image_name = r["name"] if not r.get("subfolder") else f"{r['subfolder']}/{r['name']}"
+    image_name = _upload(req.image, jid) if req.image else None
     w, h = SIZES[req.size]
     kw = {"negative": req.negative_prompt} if req.negative_prompt else {}
     graph = build(req.prompt, seed, req.seconds, w, h, f"api/{jid}", image=image_name, **kw)
@@ -195,28 +208,45 @@ class ImageRequest(BaseModel):
     size: str | None = None
     seed: int | None = Field(None, ge=0, le=2**32 - 1)
     tag: str | None = Field(None, max_length=32)
+    image: str | None = None  # base64 photo to edit; the prompt then says what to change
+    megapixels: float = Field(1.0, ge=0.25, le=2.0)  # edit only: size of the photo going in and of the result
 
 
 @app.post("/v1/images", status_code=202, dependencies=[Depends(auth)])
 def create_image(req: ImageRequest) -> dict:
     if req.model not in MODELS:
         raise HTTPException(422, f"model must be one of {sorted(MODELS)}")
-    builder, default_size = MODELS[req.model]
-    size = req.size or default_size
-    if size not in IMAGE_SIZES:
-        raise HTTPException(422, f"size must be one of {sorted(IMAGE_SIZES)}")
+    builder, default_size, can_edit = MODELS[req.model]
+    if req.image:
+        if not can_edit:
+            raise HTTPException(422, f"{req.model} cannot edit; use one of "
+                                     f"{sorted(m for m, v in MODELS.items() if v[2])}")
+        if req.size:
+            raise HTTPException(422, "size is not used with image: the result keeps the photo's shape "
+                                     "(set megapixels instead)")
+        size, w, h = None, None, None
+    else:
+        size = req.size or default_size
+        if size not in IMAGE_SIZES:
+            raise HTTPException(422, f"size must be one of {sorted(IMAGE_SIZES)}")
+        w, h = map(int, size.split("x"))
     q = _comfy("GET", "/queue").json()
     if len(q["queue_pending"]) >= MAX_PENDING:
         raise HTTPException(429, f"queue is full ({MAX_PENDING} waiting); try later")
     jid = uuid.uuid4().hex[:16]
     seed = req.seed if req.seed is not None else random.randrange(2**32)
-    w, h = map(int, size.split("x"))
-    r = httpx.post(COMFY + "/prompt", json={"prompt": builder(req.prompt, seed, w, h, f"api/{jid}")}, timeout=60)
+    edit = {"refs": (_upload(req.image, jid),), "ref_mp": req.megapixels} if req.image else {}
+    r = httpx.post(COMFY + "/prompt", json={"prompt": builder(req.prompt, seed, w, h, f"api/{jid}", **edit)},
+                   timeout=60)
     if r.status_code != 200:
+        if edit:
+            (INPUT / f"api_{jid}.png").unlink(missing_ok=True)
         raise HTTPException(502, f"ComfyUI rejected the job: {r.text[:300]}")
     job = {"id": jid, "kind": "image", "prompt_id": r.json()["prompt_id"], "status": "queued",
            "created": time.time(), "model": req.model, "size": size, "seed": seed, "prompt": req.prompt,
            "tag": req.tag}
+    if edit:
+        job.update(mode="edit", megapixels=req.megapixels)
     with _lock:
         jobs[jid] = job
         _save()
@@ -294,8 +324,8 @@ def _delete(jid: str, kind: str) -> dict:
                     p.unlink(missing_ok=True)
                 except OSError as e:
                     raise HTTPException(500, f"could not delete the file: {e.strerror}")
-        if job.get("mode") == "i2v":
-            (INPUT / f"api_{jid}.png").unlink(missing_ok=True)  # the uploaded first frame
+        if job.get("mode") in ("i2v", "edit"):
+            (INPUT / f"api_{jid}.png").unlink(missing_ok=True)  # the uploaded first frame or photo
         job["status"] = "cancelled" if job["status"] in ("queued", "running") else "deleted"
         _save()
     return _public(job)

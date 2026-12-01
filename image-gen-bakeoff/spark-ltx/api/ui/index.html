@@ -41,6 +41,8 @@ textarea:focus,input:focus,select:focus{outline:2px solid var(--accent);outline-
 .model input{margin-top:3px;accent-color:var(--accent)}
 .model b{font-weight:600}
 .model small{display:block;color:var(--muted);font-size:12.5px}
+.model.off{opacity:.45;cursor:not-allowed}
+.model.off:hover{background:none}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 select,input[type=number]{width:100%;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg)}
 input[type=range]{width:100%;accent-color:var(--accent)}
@@ -95,15 +97,21 @@ dialog input{width:100%;border:1px solid var(--line);border-radius:10px;padding:
   <section class="panel">
     <div class="seg"><button id="tabImg" class="on" data-t="image"></button><button id="tabVid" data-t="video"></button></div>
 
-    <label class="l" for="prompt" data-t="prompt"></label>
+    <div id="photoRow">
+      <label class="l" data-t="photo"></label>
+      <div id="photoBox"></div>
+    </div>
+
+    <label class="l" for="prompt" id="promptL"></label>
     <textarea id="prompt"></textarea>
-    <div class="hint" data-t="tip"></div>
+    <div class="hint" id="tip"></div>
 
     <div id="imgForm">
       <label class="l" data-t="model"></label>
       <div class="models" id="models"></div>
       <div class="row">
-        <div><label class="l" for="imgSize" data-t="format"></label><select id="imgSize"></select></div>
+        <div id="sizeCol"><label class="l" for="imgSize" data-t="format"></label><select id="imgSize"></select></div>
+        <div id="mpCol" hidden><label class="l" for="editMp" data-t="format"></label><select id="editMp"></select></div>
         <div><label class="l" for="count" data-t="count"></label><select id="count"><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
       </div>
     </div>
@@ -115,8 +123,8 @@ dialog input{width:100%;border:1px solid var(--line);border-radius:10px;padding:
       <select id="vidSize"></select>
       <label class="l" data-t="first"></label>
       <div id="frameBox"></div>
-      <input type="file" id="file" accept="image/png,image/jpeg,image/webp" hidden>
     </div>
+    <input type="file" id="file" accept="image/png,image/jpeg,image/webp" hidden>
 
     <label class="l" for="seed" data-t="seed"></label>
     <input type="number" id="seed" min="0" max="4294967295" step="1">
@@ -145,7 +153,7 @@ dialog input{width:100%;border:1px solid var(--line);border-radius:10px;padding:
 <script>
 "use strict";
 const T = {
-  ru: {sub:"картинки и видео на DGX Spark", token:"Токен", image:"Картинка", video:"Видео", prompt:"Что сгенерировать",
+  ru: {sub:"картинки и видео на DGX Spark", token:"Токен", image:"Картинка", video:"Видео", prompt:"Что сгенерировать", promptEdit:"Что изменить на фото",
     tip:"Пишите по-английски и называйте носитель: «Kodachrome slide, 1954», «VHS camcorder footage, 1994», «16mm black-and-white film». Читаемый текст (вывески, газеты) обычно выходит кашей.",
     model:"Модель", format:"Формат", count:"Сколько", duration:"Длительность", sec:"с", first:"Первый кадр (необязательно)",
     drop:"Перетащите картинку сюда или нажмите, чтобы выбрать. Без неё — видео из текста.", seed:"Seed (пусто — случайный)",
@@ -156,9 +164,13 @@ const T = {
     badTok:"Токен не подошёл.", needTok:"Сначала введите токен.", needPrompt:"Напишите промпт.", full:"Очередь заполнена, попробуйте через пару минут.",
     frameSet:"Кадр выбран", frameFrom:"из галереи", sent:"Отправлено в очередь", net:"Сервер не отвечает",
     fast:"быстрее",
+    photo:"Фото для правки (необязательно)", photoSet:"Фото выбрано", edit:"Изменить", edited:"правка",
+    photoDrop:"Перетащите фото сюда или нажмите, чтобы выбрать: модель изменит его по промпту. Без фото — картинка из текста.",
+    tipEdit:"Коротко и по-английски, что поменять: «add a thick mustache», «put a red baseball cap on him», «make it a black-and-white photo». Остальное модель старается сохранить.",
+    asPhoto:"как у фото", slower:"медленнее", noEdit:"не умеет править фото",
     models:{"flux3-klein":["FLUX.3 Klein","Лучшая в нашем слепом тесте, фото"],"z-image-turbo":["Z-Image Turbo","Самая быстрая, фото"],
       "ming-image-0.2":["Ming-Image 0.2","Дизайн и типографика, 2560×1440"],"flux3-klein-base":["FLUX.3 Klein base","50 шагов, медленно"]}},
-  en: {sub:"images and video on a DGX Spark", token:"Token", image:"Image", video:"Video", prompt:"Prompt",
+  en: {sub:"images and video on a DGX Spark", token:"Token", image:"Image", video:"Video", prompt:"Prompt", promptEdit:"What to change in the photo",
     tip:"Write in English and name the medium: \"Kodachrome slide, 1954\", \"VHS camcorder footage, 1994\", \"16mm black-and-white film\". Readable text (signs, newspapers) usually comes out garbled.",
     model:"Model", format:"Format", count:"How many", duration:"Length", sec:"s", first:"First frame (optional)",
     drop:"Drop an image here or click to pick one. Without it: text-to-video.", seed:"Seed (empty = random)",
@@ -169,11 +181,17 @@ const T = {
     badTok:"That token does not work.", needTok:"Enter the token first.", needPrompt:"Write a prompt.", full:"The queue is full, try again in a few minutes.",
     frameSet:"Frame chosen", frameFrom:"from the gallery", sent:"Queued", net:"The server does not answer",
     fast:"faster",
+    photo:"Photo to edit (optional)", photoSet:"Photo chosen", edit:"Edit", edited:"edit",
+    photoDrop:"Drop a photo here or click to pick one: the model changes it as the prompt says. Without it: an image from text.",
+    tipEdit:"Say briefly, in English, what to change: \"add a thick mustache\", \"put a red baseball cap on him\", \"make it a black-and-white photo\". The model tries to keep the rest.",
+    asPhoto:"as photo", slower:"slower", noEdit:"cannot edit photos",
     models:{"flux3-klein":["FLUX.3 Klein","Best in our blind test, photographic"],"z-image-turbo":["Z-Image Turbo","Fastest, photographic"],
       "ming-image-0.2":["Ming-Image 0.2","Design and typography, 2560×1440"],"flux3-klein-base":["FLUX.3 Klein base","50 steps, slow"]}}
 };
 const MODEL_ORDER = ["flux3-klein","z-image-turbo","ming-image-0.2","flux3-klein-base"];
 const MODEL_SEC = {"flux3-klein":25,"z-image-turbo":18,"ming-image-0.2":50,"flux3-klein-base":140};
+const EDIT_SEC = {"flux3-klein":30,"ming-image-0.2":50,"flux3-klein-base":120}; // at 1 MP; 2 MP takes ~2.3x
+const EDIT_MP = [["1","1 MP"],["2","2 MP","slower"]];
 const IMG_SIZES = [["1920x1088","16:9"],["1088x1920","9:16"],["1024x1024","1:1"],["1536x1024","3:2"],["1024x1536","2:3"],["2560x1440","16:9"],["1440x2560","9:16"]];
 const VID_SIZES = [["1280x704","16:9"],["704x1280","9:16"],["960x544","16:9","fast"],["544x960","9:16","fast"],["768x448","16:9","fast"]];
 const TAG = "web";
@@ -182,7 +200,8 @@ const store = {get(k,d){try{return localStorage.getItem(k)??d}catch{return d}},s
 
 let lang = store.get("lang", navigator.language.startsWith("ru") ? "ru" : "en");
 let token = store.get("token", "");
-let mode = "image", model = "flux3-klein", frame = null; // frame: {b64, url, note}
+let mode = "image", model = "flux3-klein", frame = null, photo = null; // {b64, url, note}: video first frame, photo to edit
+let pickFor = "frame";
 let jobs = [], blobs = new Map(), pollTimer = null;
 const t = k => T[lang][k] ?? k;
 
@@ -193,19 +212,27 @@ function applyLang(){
   $("langBtn").textContent = lang === "ru" ? "EN" : "RU";
   document.querySelectorAll("[data-t]").forEach(e => e.textContent = t(e.dataset.t));
   $("go").textContent = mode === "image" ? t("goImg") : t("goVid");
-  renderModels(); renderSizes(); renderFrame(); renderGrid();
+  renderModels(); renderSizes(); renderFrame(); renderPhoto(); renderGrid();
+}
+const editing = () => mode === "image" && photo !== null;
+function renderPromptText(){
+  $("promptL").textContent = t(editing() ? "promptEdit" : "prompt");
+  $("tip").textContent = t(editing() ? "tipEdit" : "tip");
+  $("sizeCol").hidden = editing(); $("mpCol").hidden = !editing();
 }
 
 function renderModels(){
   const box = $("models"); box.replaceChildren();
   for (const m of MODEL_ORDER){
     const [name, desc] = T[lang].models[m];
-    const l = document.createElement("label"); l.className = "model" + (m === model ? " on" : "");
-    const r = document.createElement("input"); r.type = "radio"; r.name = "model"; r.checked = m === model;
+    const off = editing() && !(m in EDIT_SEC);
+    const l = document.createElement("label"); l.className = "model" + (m === model ? " on" : "") + (off ? " off" : "");
+    const r = document.createElement("input"); r.type = "radio"; r.name = "model"; r.checked = m === model; r.disabled = off;
     r.onchange = () => { model = m; if (m === "ming-image-0.2") $("imgSize").value = "2560x1440";
       else if ($("imgSize").value === "2560x1440") $("imgSize").value = "1920x1088"; renderModels(); };
     const d = document.createElement("div"); const b = document.createElement("b"); b.textContent = name;
-    const s = document.createElement("small"); s.textContent = `${desc} · ~${MODEL_SEC[m]} ${t("sec")}`;
+    const s = document.createElement("small");
+    s.textContent = off ? t("noEdit") : `${desc} · ~${(editing() ? EDIT_SEC : MODEL_SEC)[m]} ${t("sec")}`;
     d.append(b, s); l.append(r, d); box.append(l);
   }
 }
@@ -215,41 +242,53 @@ function renderSizes(){
       o.textContent = `${k} · ${s.replace("x","×")}${extra ? " · " + t(extra) : ""}`; sel.append(o); }
     if (v) sel.value = v; };
   fill($("imgSize"), IMG_SIZES); fill($("vidSize"), VID_SIZES);
+  const v = $("editMp").value; $("editMp").replaceChildren();
+  for (const [mp, k, extra] of EDIT_MP){ const o = document.createElement("option"); o.value = mp;
+    o.textContent = `${t("asPhoto")} · ${k}${extra ? " · " + t(extra) : ""}`; $("editMp").append(o); }
+  if (v) $("editMp").value = v;
 }
-function renderFrame(){
-  const box = $("frameBox"); box.replaceChildren();
-  if (frame){
+function dropBox(box, cur, setText, dropText, target){
+  box.replaceChildren();
+  if (cur){
     const f = document.createElement("div"); f.className = "frame";
-    const i = document.createElement("img"); i.src = frame.url; i.alt = "";
-    const s = document.createElement("span"); s.textContent = t("frameSet") + (frame.note ? " " + t(frame.note) : "");
-    const x = document.createElement("button"); x.className = "x"; x.textContent = "✕"; x.onclick = () => { frame = null; renderFrame(); };
+    const i = document.createElement("img"); i.src = cur.url; i.alt = "";
+    const s = document.createElement("span"); s.textContent = t(setText) + (cur.note ? " " + t(cur.note) : "");
+    const x = document.createElement("button"); x.className = "x"; x.textContent = "✕"; x.onclick = () => setPic(target, null);
     f.append(i, s, x); box.append(f);
   } else {
-    const d = document.createElement("div"); d.className = "drop"; d.textContent = t("drop");
-    d.onclick = () => $("file").click();
+    const d = document.createElement("div"); d.className = "drop"; d.textContent = t(dropText);
+    d.onclick = () => { pickFor = target; $("file").click(); };
     d.ondragover = e => { e.preventDefault(); d.classList.add("over"); };
     d.ondragleave = () => d.classList.remove("over");
-    d.ondrop = e => { e.preventDefault(); d.classList.remove("over"); if (e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]); };
+    d.ondrop = e => { e.preventDefault(); d.classList.remove("over"); if (e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0], target); };
     box.append(d);
   }
 }
-async function toFrame(blob, note){
+function renderFrame(){ dropBox($("frameBox"), frame, "frameSet", "drop", "frame"); }
+function renderPhoto(){ dropBox($("photoBox"), photo, "photoSet", "photoDrop", "photo"); renderPromptText(); }
+function setPic(target, pic){
+  if (target === "frame"){ frame = pic; renderFrame(); return; }
+  photo = pic;
+  if (photo && !(model in EDIT_SEC)) model = "flux3-klein";
+  renderPhoto(); renderModels();
+}
+async function toPic(blob, note, target){
   // scale down to 1920 px on the long side, JPEG: keeps uploads well under the API's 20 MB
   const bmp = await createImageBitmap(blob);
   const k = Math.min(1, 1920 / Math.max(bmp.width, bmp.height));
   const c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
   c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
   const url = c.toDataURL("image/jpeg", 0.92);
-  frame = {b64: url.split(",")[1], url, note};
-  renderFrame();
+  setPic(target, {b64: url.split(",")[1], url, note});
 }
-function loadFile(f){ toFrame(f, "").catch(() => toast("?")); }
-$("file").onchange = e => { if (e.target.files[0]) loadFile(e.target.files[0]); e.target.value = ""; };
+function loadFile(f, target){ toPic(f, "", target).catch(() => toast("?")); }
+$("file").onchange = e => { if (e.target.files[0]) loadFile(e.target.files[0], pickFor); e.target.value = ""; };
 
 function setMode(m){
   mode = m; $("tabImg").classList.toggle("on", m === "image"); $("tabVid").classList.toggle("on", m === "video");
-  $("imgForm").hidden = m !== "image"; $("vidForm").hidden = m !== "video";
+  $("imgForm").hidden = m !== "image"; $("vidForm").hidden = m !== "video"; $("photoRow").hidden = m !== "image";
   $("go").textContent = m === "image" ? t("goImg") : t("goVid");
+  renderPromptText(); renderModels();
 }
 $("tabImg").onclick = () => setMode("image");
 $("tabVid").onclick = () => setMode("video");
@@ -281,7 +320,8 @@ $("go").onclick = async () => {
   $("go").disabled = true;
   try {
     const reqs = mode === "image"
-      ? Array.from({length: Number($("count").value)}, (_, i) => ["/v1/images", {prompt, model, size: $("imgSize").value, tag: TAG,
+      ? Array.from({length: Number($("count").value)}, (_, i) => ["/v1/images", {prompt, model, tag: TAG,
+          ...(photo ? {image: photo.b64, megapixels: Number($("editMp").value)} : {size: $("imgSize").value}),
           ...(seed !== undefined ? {seed: seed + i} : {})}])
       : [["/v1/videos", {prompt, seconds: Number($("seconds").value), size: $("vidSize").value, tag: TAG,
           ...(seed !== undefined ? {seed} : {}), ...(frame ? {image: frame.b64} : {})}]];
@@ -297,7 +337,8 @@ $("go").onclick = async () => {
 };
 
 function estimate(j){
-  if (j.kind === "image") return MODEL_SEC[j.model] ?? 30;
+  if (j.kind === "image") return j.mode === "edit" ? (EDIT_SEC[j.model] ?? 50) * (j.megapixels > 1.5 ? 2.3 : 1)
+    : MODEL_SEC[j.model] ?? 30;
   const px = j.size ? j.size.split("x").reduce((a, b) => a * b, 1) : 1280 * 704;
   return Math.round((20 * (j.seconds || 5) + 10) * (j.mode === "i2v" ? 1.15 : 1) * Math.max(0.4, px / (1280 * 704)));
 }
@@ -334,7 +375,7 @@ function card(j){
     } else m.append(stateBox(t("queued"), j.queue_position > 1 ? `${j.queue_position - 1} ${t("pos")}` : t("next")));
   }
   const meta = document.createElement("div"); meta.className = "meta";
-  const bits = j.kind === "image" ? [T[lang].models[j.model]?.[0] ?? j.model, j.size?.replace("x", "×")]
+  const bits = j.kind === "image" ? [T[lang].models[j.model]?.[0] ?? j.model, j.size?.replace("x", "×"), j.mode === "edit" ? t("edited") : null]
     : [`${t("video")} ${j.seconds} ${t("sec")}`, j.size?.replace("x", "×"), j.mode === "i2v" ? "image→video" : null];
   bits.push(`seed ${j.seed}`, new Date(j.created * 1000).toLocaleString(lang, {hour: "2-digit", minute: "2-digit", day: "numeric", month: "short"}));
   for (const b of bits.filter(Boolean)){ const s = document.createElement("span"); s.textContent = b; meta.append(s); }
@@ -346,12 +387,16 @@ function card(j){
       x.download = `spark-${j.id}.${j.kind === "image" ? "png" : "mp4"}`; x.click(); };
     a.append(dl);
     if (j.kind === "image"){ const an = document.createElement("button"); an.textContent = t("animate");
-      an.onclick = async () => { const url = await media(j); await toFrame(await (await fetch(url)).blob(), "frameFrom");
+      an.onclick = async () => { const url = await media(j); await toPic(await (await fetch(url)).blob(), "frameFrom", "frame");
         setMode("video"); $("prompt").value = j.prompt || ""; $("prompt").focus(); window.scrollTo({top: 0, behavior: "smooth"}); };
-      a.append(an); }
+      const ed = document.createElement("button"); ed.textContent = t("edit");
+      ed.onclick = async () => { const url = await media(j); await toPic(await (await fetch(url)).blob(), "frameFrom", "photo");
+        setMode("image"); $("prompt").value = ""; $("prompt").focus(); window.scrollTo({top: 0, behavior: "smooth"}); };
+      a.append(ed, an); }
   }
   const re = document.createElement("button"); re.textContent = t("reuse");
-  re.onclick = () => { $("prompt").value = j.prompt || ""; if (j.kind === "image"){ setMode("image"); model = j.model || model; renderModels(); if (j.size) $("imgSize").value = j.size; }
+  re.onclick = () => { $("prompt").value = j.prompt || ""; if (j.kind === "image"){ setMode("image"); model = j.model || model; if (photo && !(model in EDIT_SEC)) setPic("photo", null);
+      renderModels(); if (j.size && j.mode !== "edit") $("imgSize").value = j.size; }
     else { setMode("video"); if (j.size) $("vidSize").value = j.size; $("seconds").value = j.seconds; $("secOut").textContent = j.seconds; }
     $("prompt").focus(); window.scrollTo({top: 0, behavior: "smooth"}); };
   const del = document.createElement("button"); del.className = "del"; del.textContent = t("del");
