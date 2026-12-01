@@ -13,6 +13,8 @@ port clients reach. Jobs are asynchronous (a clip takes minutes):
            (models: flux3-klein, flux3-klein-base, z-image-turbo, ming-image-0.2; with "image"
            the prompt is an edit instruction for that photo, all but z-image-turbo)
     GET    /v1/images/{id}, /v1/images/{id}/content (image/png), DELETE /v1/images/{id}
+    POST   /v1/images/{id}/again, /v1/videos/{id}/again
+                                    -> 202 a new job with the same settings (and photo/first frame), new seed
     GET    /v1/jobs?tag=&limit=     -> {"data": [...]} newest first (jobs created with that tag)
     GET    /healthz, GET /          (no token; / is the web page in ui/index.html)
 
@@ -28,6 +30,7 @@ import hmac
 import json
 import os
 import random
+import shutil
 import threading
 import time
 import uuid
@@ -163,6 +166,12 @@ def healthz() -> dict:
         raise HTTPException(503, f"ComfyUI unreachable: {type(e).__name__}")
 
 
+def _stage(src: Path, jid: str) -> str:
+    """Copy another job's uploaded photo/frame to api_<jid>.png (for /again)."""
+    shutil.copyfile(src, INPUT / f"api_{jid}.png")
+    return f"api_{jid}.png"
+
+
 def _upload(b64: str, jid: str) -> str:
     """Put a base64 PNG/JPEG into ComfyUI's input folder as api_<jid>.png (removed
     again when the job is deleted); returns the name LoadImage takes."""
@@ -179,6 +188,10 @@ def _upload(b64: str, jid: str) -> str:
 
 @app.post("/v1/videos", status_code=202, dependencies=[Depends(auth)])
 def create(req: VideoRequest) -> dict:
+    return _create_video(req)
+
+
+def _create_video(req: VideoRequest, image_from: Path | None = None) -> dict:
     if req.size not in SIZES:
         raise HTTPException(422, f"size must be one of {sorted(SIZES)}")
     q = _comfy("GET", "/queue").json()
@@ -186,7 +199,7 @@ def create(req: VideoRequest) -> dict:
         raise HTTPException(429, f"queue is full ({MAX_PENDING} waiting); try later")
     jid = uuid.uuid4().hex[:16]
     seed = req.seed if req.seed is not None else random.randrange(2**32)
-    image_name = _upload(req.image, jid) if req.image else None
+    image_name = _stage(image_from, jid) if image_from else _upload(req.image, jid) if req.image else None
     w, h = SIZES[req.size]
     kw = {"negative": req.negative_prompt} if req.negative_prompt else {}
     graph = build(req.prompt, seed, req.seconds, w, h, f"api/{jid}", image=image_name, **kw)
@@ -196,6 +209,8 @@ def create(req: VideoRequest) -> dict:
     job = {"id": jid, "prompt_id": r.json()["prompt_id"], "status": "queued", "created": time.time(),
            "seconds": req.seconds, "size": req.size, "seed": seed, "mode": "i2v" if image_name else "t2v",
            "prompt": req.prompt, "tag": req.tag}
+    if req.negative_prompt:
+        job["negative_prompt"] = req.negative_prompt
     with _lock:
         jobs[jid] = job
         _save()
@@ -214,10 +229,14 @@ class ImageRequest(BaseModel):
 
 @app.post("/v1/images", status_code=202, dependencies=[Depends(auth)])
 def create_image(req: ImageRequest) -> dict:
+    return _create_image(req)
+
+
+def _create_image(req: ImageRequest, image_from: Path | None = None) -> dict:
     if req.model not in MODELS:
         raise HTTPException(422, f"model must be one of {sorted(MODELS)}")
     builder, default_size, can_edit = MODELS[req.model]
-    if req.image:
+    if req.image or image_from:
         if not can_edit:
             raise HTTPException(422, f"{req.model} cannot edit; use one of "
                                      f"{sorted(m for m, v in MODELS.items() if v[2])}")
@@ -235,7 +254,8 @@ def create_image(req: ImageRequest) -> dict:
         raise HTTPException(429, f"queue is full ({MAX_PENDING} waiting); try later")
     jid = uuid.uuid4().hex[:16]
     seed = req.seed if req.seed is not None else random.randrange(2**32)
-    edit = {"refs": (_upload(req.image, jid),), "ref_mp": req.megapixels} if req.image else {}
+    src = _stage(image_from, jid) if image_from else _upload(req.image, jid) if req.image else None
+    edit = {"refs": (src,), "ref_mp": req.megapixels} if src else {}
     r = httpx.post(COMFY + "/prompt", json={"prompt": builder(req.prompt, seed, w, h, f"api/{jid}", **edit)},
                    timeout=60)
     if r.status_code != 200:
@@ -298,6 +318,34 @@ def image_status(jid: str) -> dict:
 @app.get("/v1/images/{jid}/content", dependencies=[Depends(auth)])
 def image_content(jid: str):
     return _content(jid, "image")
+
+
+def _again(jid: str, kind: str) -> dict:
+    with _lock:
+        old = dict(_get(jid, kind))
+    if not old.get("prompt"):
+        raise HTTPException(409, "this job predates /again (no stored prompt)")
+    src = None
+    if old.get("mode") in ("i2v", "edit"):
+        src = INPUT / f"api_{jid}.png"
+        if not src.exists():
+            raise HTTPException(410, "the job's photo was deleted with it")
+    if kind == "video":
+        return _create_video(VideoRequest(prompt=old["prompt"], seconds=old["seconds"], size=old["size"],
+                                          negative_prompt=old.get("negative_prompt"), tag=old.get("tag")), src)
+    return _create_image(ImageRequest(prompt=old["prompt"], model=old["model"],
+                                      size=None if src else old.get("size"), tag=old.get("tag"),
+                                      megapixels=old.get("megapixels", 1.0)), src)
+
+
+@app.post("/v1/images/{jid}/again", status_code=202, dependencies=[Depends(auth)])
+def image_again(jid: str) -> dict:
+    return _again(jid, "image")
+
+
+@app.post("/v1/videos/{jid}/again", status_code=202, dependencies=[Depends(auth)])
+def video_again(jid: str) -> dict:
+    return _again(jid, "video")
 
 
 @app.delete("/v1/images/{jid}", dependencies=[Depends(auth)])

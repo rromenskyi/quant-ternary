@@ -159,7 +159,7 @@ const T = {
     drop:"Перетащите картинку сюда или нажмите, чтобы выбрать. Без неё — видео из текста.", seed:"Seed (пусто — случайный)",
     goImg:"Сгенерировать", goVid:"Снять видео", results:"Результаты", empty:"Пока пусто. Напишите промпт слева и нажмите кнопку.",
     queued:"В очереди", pos:"перед вами", next:"следующая", running:"Генерируется", failed:"Ошибка", left:"осталось ~", over:"почти готово…",
-    dl:"Скачать", animate:"Оживить в видео", reuse:"Промпт", del:"Удалить", delQ:"Удалить этот результат?",
+    dl:"Скачать", animate:"Оживить в видео", reuse:"Промпт", again:"Ещё раз", gone:"Исходное фото уже удалено.", del:"Удалить", delQ:"Удалить этот результат?",
     tokTitle:"Токен доступа", tokHelp:"Его выдаёт владелец сервиса. Хранится только в этом браузере.", cancel:"Отмена", save:"Сохранить",
     badTok:"Токен не подошёл.", needTok:"Сначала введите токен.", needPrompt:"Напишите промпт.", full:"Очередь заполнена, попробуйте через пару минут.",
     frameSet:"Кадр выбран", frameFrom:"из галереи", sent:"Отправлено в очередь", net:"Сервер не отвечает",
@@ -176,7 +176,7 @@ const T = {
     drop:"Drop an image here or click to pick one. Without it: text-to-video.", seed:"Seed (empty = random)",
     goImg:"Generate", goVid:"Make video", results:"Results", empty:"Nothing yet. Write a prompt on the left and press the button.",
     queued:"Queued", pos:"ahead of you", next:"next up", running:"Generating", failed:"Failed", left:"~", over:"almost done…",
-    dl:"Download", animate:"Animate", reuse:"Prompt", del:"Delete", delQ:"Delete this result?",
+    dl:"Download", animate:"Animate", reuse:"Prompt", again:"Again", gone:"The source photo is already deleted.", del:"Delete", delQ:"Delete this result?",
     tokTitle:"Access token", tokHelp:"The service owner gives it to you. It is kept only in this browser.", cancel:"Cancel", save:"Save",
     badTok:"That token does not work.", needTok:"Enter the token first.", needPrompt:"Write a prompt.", full:"The queue is full, try again in a few minutes.",
     frameSet:"Frame chosen", frameFrom:"from the gallery", sent:"Queued", net:"The server does not answer",
@@ -394,6 +394,17 @@ function card(j){
         setMode("image"); $("prompt").value = ""; $("prompt").focus(); window.scrollTo({top: 0, behavior: "smooth"}); };
       a.append(ed, an); }
   }
+  if (j.status === "completed" || j.status === "failed"){
+    const ag = document.createElement("button"); ag.textContent = t("again"); ag.title = "same settings, new seed";
+    ag.onclick = async () => { ag.disabled = true;
+      try { const r = await api("POST", `/v1/${j.kind}s/${j.id}/again`);
+        if (r.status === 429) toast(t("full")); else if (r.status === 410) toast(t("gone"));
+        else if (!r.ok){ const e = await r.json().catch(() => ({})); toast(`${r.status}: ${e.detail ?? ""}`); }
+        else { toast(t("sent")); await refresh(); } }
+      catch (e) { if (e.message !== "401") toast(t("net")); }
+      finally { ag.disabled = false; } };
+    a.append(ag);
+  }
   const re = document.createElement("button"); re.textContent = t("reuse");
   re.onclick = () => { $("prompt").value = j.prompt || ""; if (j.kind === "image"){ setMode("image"); model = j.model || model; if (photo && !(model in EDIT_SEC)) setPic("photo", null);
       renderModels(); if (j.size && j.mode !== "edit") $("imgSize").value = j.size; }
@@ -422,7 +433,11 @@ function renderGrid(force){
   });
   const keep = new Set(jobs.map(j => j.id));
   for (const id of [...cards.keys()]) if (!keep.has(id)) cards.delete(id);
-  if (els.length !== g.children.length || els.some((e, i) => g.children[i] !== e)) g.replaceChildren(...els);
+  // put each card in place without touching the ones already there: moving a node
+  // (replaceChildren) throws a playing video out of fullscreen and pauses it
+  const want = new Set(els);
+  for (const ch of [...g.children]) if (!want.has(ch)) ch.remove();
+  els.forEach((el, i) => { if (g.children[i] !== el) g.insertBefore(el, g.children[i] ?? null); });
 }
 
 async function refresh(){

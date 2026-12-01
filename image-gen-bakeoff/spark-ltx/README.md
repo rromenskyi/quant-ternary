@@ -14,7 +14,9 @@ two containers:
   only; `spark-caddy` publishes it as `https://spark.ipsupport.biz:8190`. It
   also serves a web page at `/` (`api/ui/index.html`: image and video forms,
   a gallery of jobs tagged `web` with queue state, "animate" to use a result
-  as the first frame, "edit" to use it as the photo to edit; asks for a token
+  as the first frame, "edit" to use it as the photo to edit, "again" for a new
+  seed; the gallery updates cards in place, so a playing or fullscreen video
+  is not interrupted by the polling; asks for a token
   once and keeps it in the browser).
   Bearer tokens, one per line so a user's token can be revoked alone, from
 `~/comfy-ltx/api/state/token` (600). Jobs are async:
@@ -26,6 +28,7 @@ GET    /v1/videos/{id}/content  video/mp4
 DELETE /v1/videos/{id}
 POST   /v1/images               {"prompt", "model"?, "size"?, "seed"?, "image"?: base64, "megapixels"? 0.25-2}
 GET    /v1/images/{id}, /v1/images/{id}/content (image/png), DELETE /v1/images/{id}
+POST   /v1/images/{id}/again, /v1/videos/{id}/again   same settings and photo/first frame, new seed
 GET    /healthz                 no token
 ```
 
