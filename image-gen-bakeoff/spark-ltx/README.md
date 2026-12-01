@@ -1,0 +1,107 @@
+# Image and video models on the DGX Spark, behind a token API
+
+Everything lives in `~/comfy-ltx` on the Spark (host user, no system changes);
+two containers:
+
+- `comfy-ltx` — ComfyUI 0.46 in `nvcr.io/nvidia/pytorch:26.10-py3` (arm64,
+  GB10), venv in `~/comfy-ltx/venv` reusing the image's torch, models in
+  `~/comfy-ltx/models`: LTX-2.5 22B distilled bf16 (Gemma 4 12B encoder bf16,
+  video/audio VAEs, x2 latent upscaler) and, for images, FLUX.3 Image Klein
+  distilled + base (Qwen3-VL-4B, FLUX.2 VAE), Z-Image Turbo (Qwen3-4B, FLUX.1
+  VAE), Ming-Image 0.2 Design (ComfyUI's int8 Ling encoder), all bf16;
+  `--base-directory /w`. 90 GB memory limit. Listens on 127.0.0.1:8188 only.
+- `ltx-api` — `api/app.py` (FastAPI) on port 8190 inside the Docker network
+  only; `spark-caddy` publishes it as `https://spark.ipsupport.biz:8190`. It
+  also serves a web page at `/` (`api/ui/index.html`: image and video forms,
+  a gallery of jobs tagged `web` with queue state, "animate" to use a result
+  as the first frame, "edit" to use it as the photo to edit, "again" for a new
+  seed; the gallery updates cards in place, so a playing or fullscreen video
+  is not interrupted by the polling; asks for a token
+  once and keeps it in the browser).
+  Bearer tokens, one per line so a user's token can be revoked alone, from
+`~/comfy-ltx/api/state/token` (600). Jobs are async:
+
+```
+POST   /v1/videos               {"prompt", "seconds" 1-10, "seed"?, "size"?, "negative_prompt"?, "image"?: base64}
+GET    /v1/videos/{id}          queued | running | completed | failed (+ queue_position)
+GET    /v1/videos/{id}/content  video/mp4
+DELETE /v1/videos/{id}
+POST   /v1/images               {"prompt", "model"?, "size"?, "seed"?, "image"?: base64, "megapixels"? 0.25-2}
+GET    /v1/images/{id}, /v1/images/{id}/content (image/png), DELETE /v1/images/{id}
+POST   /v1/images/{id}/again, /v1/videos/{id}/again   same settings and photo/first frame, new seed
+GET    /healthz                 no token
+```
+
+Image models (`api/image_graphs.py`, the bake-off settings): `flux3-klein`
+(default, ~22 s at 1920x1088, ~31 s after a model switch), `flux3-klein-base`
+(~128-142 s), `z-image-turbo` (15-22 s), `ming-image-0.2` (2560x1440, 46-55 s).
+
+Editing: with `image` the prompt is an instruction for that photo ("add a thick
+mustache"). FLUX.3 Klein (both) and Ming do it, Z-Image cannot (422). The
+photo is scaled to `megapixels` (default 1) and the result keeps its shape, so
+`size` is refused with `image`; an explicit size with another aspect shifted
+the framing and weakened the edit in our test. Klein uses ComfyUI's stock edit
+graph (`ReferenceMultiLatent`) without its Qwen3.5 prompt upsampler, Ming
+`TextEncodeMingImageEdit`. Measured on a 1000x1333 portrait: Klein 22-33 s at
+1 MP (880x1168 out), 50 s at 2 MP; Klein base 117 s; Ming 43-54 s. English
+instructions work best: "приделай ему густые усы" also added a beard. The
+uploaded photo sits in ComfyUI's input folder as `api_<id>.png` until the job
+is deleted.
+
+Sizes: 1280x704 (default), 960x544, 768x448, 704x1280, 544x960. `image`
+makes it image-to-video (first frame). At most 8 jobs waiting.
+
+Speed on the GB10 (bf16): 94-122 s per 5 s clip at 1280x704; through the API,
+4 s 960x544 text-to-video 52 s, 4 s 1280x704 image-to-video 100 s; the longest
+allowed job, 10 s 1280x704 text-to-video, 174 s. Free memory stayed above 42 GB
+(10 s jobs) and 64 GB (5 s jobs) of 121.
+
+Start (all use `--restart unless-stopped`; only Caddy publishes ports):
+
+```sh
+docker network create ltx-net
+docker run -d --name comfy-ltx --restart unless-stopped --user $(id -u):$(id -g) \
+  -e HOME=/w/home -e USER=$(id -un) -e LOGNAME=$(id -un) --network ltx-net \
+  --gpus all --ipc=host --memory=90g --memory-swap=90g -p 127.0.0.1:8188:8188 \
+  -v ~/comfy-ltx:/w nvcr.io/nvidia/pytorch:26.10-py3 bash /w/start.sh
+docker run -d --name ltx-api --restart unless-stopped --user $(id -u):$(id -g) \
+  -e HOME=/app --network ltx-net -v ~/comfy-ltx/api:/app \
+  -v ~/comfy-ltx/api/state:/state -v ~/comfy-ltx/output/api:/out/api -v ~/comfy-ltx/input:/in python:3.12-slim bash /app/start_api.sh
+# Gemma 4 26B-A4B (ggml-org GGUF: Q8_0, BF16 mmproj, Q8_0 MTP draft; llm/dl.sh), token in ~/llm-gemma/state/token
+docker run -d --name gemma-26b --restart unless-stopped --gpus all --user $(id -u):$(id -g) \
+  --memory=44g --memory-swap=44g --network ltx-net -v ~/llm-gemma/models:/models:ro \
+  -v ~/llm-gemma/state/token:/run/token:ro ghcr.io/ggml-org/llama.cpp:server-cuda \
+  -m /models/gemma-4-26B-A4B-it-Q8_0.gguf --mmproj /models/mmproj-gemma-4-26B-A4B-it-BF16.gguf \
+  --spec-type draft-mtp -md /models/mtp-gemma-4-26B-A4B-it-Q8_0.gguf -ngl 999 -ngld 999 -fa on \
+  -c 131072 -np 4 -b 2048 -ub 2048 --image-min-tokens 1120 --image-max-tokens 1120 \
+  --jinja --alias gemma-4-26b-a4b-it --api-key-file /run/token --no-webui --host 0.0.0.0 --port 8080
+# TLS front (proxy/: Caddy + Cloudflare DNS plugin, Let's Encrypt via DNS-01);
+# ~/spark-proxy/cf.env holds CF_API_TOKEN (Zone DNS Edit + Zone Read, one zone), mode 600
+docker build -t spark-caddy:2.10-cf ~/spark-proxy
+docker run -d --name spark-caddy --restart unless-stopped --user $(id -u):$(id -g) --memory=512m \
+  --network ltx-net -p 0.0.0.0:8190:8190 -p 0.0.0.0:8191:8191 --env-file ~/spark-proxy/cf.env \
+  -e XDG_DATA_HOME=/data -e XDG_CONFIG_HOME=/config -v ~/spark-proxy/Caddyfile:/etc/caddy/Caddyfile:ro \
+  -v ~/spark-proxy/data:/data -v ~/spark-proxy/config:/config spark-caddy:2.10-cf
+```
+
+Ports bind all IPv4 addresses and no IPv6: binding the Wi-Fi DHCP address
+made a container fail to start when Docker came up before the network after
+a reboot, and a global IPv6 address would bypass the router. The `--memory`
+caps do not bound CUDA allocations on the GB10 (unified memory is not charged
+to the container's cgroup): `docker stats` showed 3.5 GB for llama-server
+while it held ~33 GB, and 7 GB for ComfyUI while it held 46 GB. llama-server
+allocates its weights and KV cache once at start; ComfyUI keeps the last
+models loaded.
+
+Gemma on the GB10 through Caddy: ~45-50 tokens/s generated per request,
+~2100 tokens/s prompt, MTP draft acceptance ~32%; vision works with
+data-URL images. With the default `-ub 512` llama-server capped Gemma's image
+budget at 512 tokens (the model allows 1120; a 768 px photo went in as ~160),
+which hid small background objects from defect checks. With `-ub 2048` and
+min = max = 1120 every image is read at full detail: ~1200 prompt tokens,
+~3 s per image warm.
+
+Without `USER`/`LOGNAME`, ComfyUI's text encoding fails as a non-root user in
+the container (`getpwuid(): uid not found`). Remove everything with
+`docker rm -f comfy-ltx ltx-api gemma-26b spark-caddy; docker network rm ltx-net; rm -rf ~/comfy-ltx ~/llm-gemma ~/spark-proxy`
+(and `docker rmi` the images).

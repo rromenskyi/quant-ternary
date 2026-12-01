@@ -1,0 +1,35 @@
+{
+ "votes": {
+  "image-1954-kitchen-s1": "none",
+  "image-1954-kitchen-s2": "hidream_o1",
+  "image-1961-bunker-s1": "ming02",
+  "image-1961-bunker-s2": "ming02",
+  "image-1963-control-room-s1": "hidream_o1",
+  "image-1963-control-room-s2": "flux3_distilled",
+  "image-1968-rain-street-s1": "flux3_distilled",
+  "image-1968-rain-street-s2": "zimage_turbo",
+  "image-1972-gas-station-s1": "zimage_turbo",
+  "image-1972-gas-station-s2": "flux3_distilled",
+  "image-1976-family-portrait-s1": "hidream_o1",
+  "image-1976-family-portrait-s2": "ming02",
+  "image-1979-bus-station-s1": "flux3_distilled",
+  "image-1979-bus-station-s2": "zimage_turbo",
+  "image-1984-mall-s1": "flux3_distilled",
+  "image-1984-mall-s2": "flux3_distilled",
+  "image-1988-arctic-bunker-s1": "zimage_turbo",
+  "image-1988-arctic-bunker-s2": "zimage_turbo",
+  "image-1993-office-s1": "flux3_distilled",
+  "image-1993-office-s2": "ming02",
+  "image-1997-garage-party-s1": "ming02",
+  "image-1997-garage-party-s2": "flux3_distilled",
+  "image-2003-market-s1": "ming02",
+  "image-2003-market-s2": "flux3_distilled"
+ },
+ "wins": {
+  "none": 1,
+  "hidream_o1": 3,
+  "ming02": 6,
+  "flux3_distilled": 9,
+  "zimage_turbo": 5
+ }
+}

@@ -1,0 +1,196 @@
+<title>Period Look Results</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500&display=swap">
+<style>
+/* Layout: results sheet — summary table, model filter, then one contact-sheet strip per scene and take, model names on the film edge. */
+:root {
+  --bg: #efede8; --sheet: #f8f7f4; --fg: #1d1c1a; --muted: #6b675f; --line: #d6d2c8;
+  --accent: #b7791f; --accent-fg: #ffffff; --win: #2f7d4f; --edge: #2a2724; --edge-fg: #e9c46a; --bar: #c9b48a;
+  --display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --body: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #141311; --sheet: #1c1b18; --fg: #ece8df; --muted: #9b968b; --line: #34312c;
+  --accent: #e0a23a; --accent-fg: #1a1406; --win: #5bbd85; --edge: #0b0a09; --edge-fg: #e9c46a; --bar: #6e5a33; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #141311; --sheet: #1c1b18; --fg: #ece8df; --muted: #9b968b; --line: #34312c;
+  --accent: #e0a23a; --accent-fg: #1a1406; --win: #5bbd85; --edge: #0b0a09; --edge-fg: #e9c46a; --bar: #6e5a33; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 15px; line-height: 1.5; }
+.wrap { max-width: 1500px; margin: 0 auto; padding-block: 20px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 22px; }
+h1 { font-family: var(--display); font-weight: 800; font-size: clamp(24px, 3.2vw, 34px); margin: 0; letter-spacing: -0.01em; }
+h2 { font-family: var(--display); font-weight: 700; font-size: 20px; margin: 0; text-wrap: balance; }
+.lede { color: var(--muted); max-width: 80ch; margin: 6px 0 0; }
+.tablewrap { overflow-x: auto; background: var(--sheet); border: 1px solid var(--line); border-radius: 4px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { font-family: var(--mono); font-weight: 500; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+tr:last-child td { border-bottom: 0; }
+td.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.wins { display: flex; align-items: center; gap: 8px; }
+.wins i { display: block; height: 10px; background: var(--bar); border-radius: 2px; }
+.wins.top i { background: var(--win); }
+.filters { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.filters span { font-family: var(--mono); font-size: 12px; color: var(--muted); margin-right: 4px; }
+.chip { font: 500 13px var(--body); padding: 5px 11px; border-radius: 3px; border: 1px solid var(--line); background: var(--sheet); color: var(--fg); cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+.chip:focus-visible, .frame img:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.scene { background: var(--sheet); border: 1px solid var(--line); border-radius: 4px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.scene-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
+.year { font-family: var(--mono); color: var(--accent); font-size: 14px; }
+details { font-size: 14px; color: var(--muted); max-width: 80ch; }
+details summary { cursor: pointer; font-family: var(--mono); font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; }
+.take-label { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 10px; }
+.frame { background: var(--edge); border-radius: 3px; padding: 20px 8px 8px; position: relative; border: 2px solid transparent; display: flex; flex-direction: column; gap: 6px; }
+.frame.won { border-color: var(--win); }
+.frame .name { position: absolute; top: 3px; left: 8px; right: 8px; display: flex; justify-content: space-between; font-family: var(--mono); font-size: 11.5px; color: var(--edge-fg); letter-spacing: 0.04em; }
+.frame .name em { font-style: normal; color: #b9b2a5; }
+.frame img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; cursor: zoom-in; max-width: 100%; background: #000; }
+.badge { font-family: var(--mono); font-size: 11.5px; color: #ffffff; background: var(--win); padding: 1px 6px; border-radius: 2px; align-self: flex-start; }
+.none { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.lightbox { position: fixed; inset: 0; background: rgba(8, 7, 6, 0.94); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; z-index: 20;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+.lightbox img { max-width: 100%; max-height: calc(100% - 56px); object-fit: contain; }
+.lightbox .bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: center; color: #e9c46a; font-family: var(--mono); font-size: 13px; }
+.lightbox button { font: 500 14px var(--body); padding: 7px 14px; border-radius: 4px; border: 1px solid #4a4540; background: transparent; color: #ece8df; cursor: pointer; }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Period Look Results</h1>
+    <p class="lede">Twelve scenes from 1954 to 2003, two takes each, every model with its authors' settings on an A100. Green frames are the ones you picked in the blind round. FLUX.3 Klein base was not in the blind round: it finished later.</p>
+  </header>
+  <div class="tablewrap"><table id="summary">
+    <thead><tr><th>Model</th><th>Blind picks</th><th>Time / frame</th><th>Steps</th><th>Size</th><th>Commercial use of outputs</th></tr></thead>
+    <tbody></tbody>
+  </table></div>
+  <section class="scene" id="video">
+    <div class="scene-head"><span class="year">Video</span><h2>Four period clips, 5 seconds each</h2></div>
+    <p class="lede" style="margin:0">LTX-2.5 (22B distilled, 1280×704, 24 fps, sound generated with the picture) against Wan 2.2 14B (two fp8 experts, 1280×720, 16 fps, silent, 20 steps). Same prompts, one take each, on the A100. Turn the sound on for LTX.</p>
+    <div id="videos" style="display:flex;flex-direction:column;gap:14px"></div>
+  </section>
+  <div class="filters" id="filters" role="group" aria-label="Show models"><span>Show</span></div>
+  <div id="scenes" style="display:flex;flex-direction:column;gap:16px"></div>
+</div>
+<div class="lightbox" id="lb" hidden>
+  <img id="lbimg" alt="">
+  <div class="bar"><span id="lbcap"></span><button type="button" id="lbprev">← Prev</button><button type="button" id="lbnext">Next →</button><button type="button" id="lbclose">Close (Esc)</button></div>
+</div>
+
+<script>
+(() => {
+  const MODELS = {
+    flux3_distilled: { name: "FLUX.3 Image Klein", sub: "distilled", steps: "16, CFG 1", size: "5.5B DiT + Qwen3-VL 4B encoder", res: "1920×1088", lic: "Yes under $5M revenue; AI disclosure" },
+    ming02: { name: "Ming-Image 0.2 Design", sub: "", steps: "12, CFG 1", size: "6B DiT + Ling-mini 2.0 16B MoE encoder", res: "2560×1440", lic: "Yes, MIT" },
+    zimage_turbo: { name: "Z-Image Turbo", sub: "", steps: "8, CFG 1", size: "6B DiT + Qwen3 4B encoder", res: "1920×1088", lic: "Yes, Apache 2.0" },
+    hidream_o1: { name: "HiDream-O1-Image", sub: "full", steps: "40, CFG 5", size: "8.8B, one file + Gemma 4 E4B", res: "2560×1440", lic: "Yes, MIT" },
+    flux3_base: { name: "FLUX.3 Image Klein", sub: "base", steps: "50, CFG 3.5", size: "5.5B DiT + Qwen3-VL 4B encoder", res: "1920×1088", lic: "Yes under $5M revenue; AI disclosure" },
+  };
+  const ORDER = Object.keys(MODELS);
+  let data, shown = new Set(ORDER), lbList = [], lbI = 0;
+  const $ = (id) => document.getElementById(id);
+  function el(tag, attrs, ...kids) {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (k === "class") n.className = v; else if (k.startsWith("on")) n.addEventListener(k.slice(2), v); else if (v != null) n.setAttribute(k, v);
+    }
+    for (const c of kids) if (c != null) n.append(c);
+    return n;
+  }
+  const label = (v) => MODELS[v].name + (MODELS[v].sub ? " · " + MODELS[v].sub : "");
+
+  function summary() {
+    const tb = document.querySelector("#summary tbody");
+    const max = Math.max(...ORDER.map(v => data.wins[v] || 0));
+    ORDER.forEach(v => {
+      const w = data.wins[v] || 0, m = MODELS[v];
+      tb.append(el("tr", {},
+        el("td", {}, label(v)),
+        el("td", {}, v === "flux3_base" ? el("span", { class: "none" }, "not in the blind round")
+          : el("div", { class: "wins" + (w === max ? " top" : "") }, el("i", { style: `width:${w * 9}px` }), el("span", { class: "num" }, `${w} of 24`))),
+        el("td", { class: "num" }, `${Math.round(data.median_sec[v])} s at ${m.res}`),
+        el("td", { class: "num" }, m.steps),
+        el("td", {}, m.size),
+        el("td", {}, m.lic)));
+    });
+    if (data.wins.none) tb.append(el("tr", {}, el("td", {}, "None looked right"), el("td", { class: "num" }, `${data.wins.none} of 24`), el("td", { colspan: "4" })));
+  }
+
+  function filters() {
+    const f = $("filters");
+    const all = el("button", { type: "button", class: "chip", "aria-pressed": "true", onclick: () => { shown = new Set(ORDER); sync(); } }, "All");
+    f.append(all);
+    ORDER.forEach(v => f.append(el("button", { type: "button", class: "chip", "data-v": v, "aria-pressed": "false",
+      onclick: () => { shown = new Set([v]); sync(); } }, label(v))));
+  }
+  function sync() {
+    document.querySelectorAll("#filters .chip").forEach(c => {
+      const v = c.getAttribute("data-v");
+      c.setAttribute("aria-pressed", String(v ? shown.size === 1 && shown.has(v) : shown.size === ORDER.length));
+    });
+    scenes();
+  }
+
+  function scenes() {
+    const root = $("scenes");
+    root.textContent = "";
+    lbList = [];
+    data.scenes.forEach(s => {
+      const [year, ...rest] = s.id.split("-");
+      const box = el("section", { class: "scene" },
+        el("div", { class: "scene-head" }, el("span", { class: "year" }, year), el("h2", {}, rest.join(" "))),
+        el("details", {}, el("summary", {}, "Prompt"), el("p", {}, s.prompt)));
+      s.takes.forEach(t => {
+        box.append(el("div", { class: "take-label" }, `Take ${t.seed}` + (t.none ? " · you marked none of them" : "")));
+        const strip = el("div", { class: "strip" });
+        t.items.filter(it => shown.has(it.v)).forEach(it => {
+          const i = lbList.length;
+          lbList.push({ f: it.f, cap: `${year} ${rest.join(" ")} · take ${t.seed} · ${label(it.v)}` });
+          strip.append(el("div", { class: "frame" + (it.won ? " won" : "") },
+            el("div", { class: "name" }, el("span", {}, label(it.v)), el("em", {}, it.sec ? `${Math.round(it.sec)} s` : "")),
+            el("img", { src: it.f, alt: `${label(it.v)}, ${year} ${rest.join(" ")}, take ${t.seed}`, loading: "lazy", tabindex: "0",
+              onclick: () => openLb(i), onkeydown: (e) => { if (e.key === "Enter") openLb(i); } }),
+            it.won ? el("span", { class: "badge" }, "your pick") : null));
+        });
+        box.append(strip);
+      });
+      root.append(box);
+    });
+  }
+
+  const VMODELS = { ltx25: "LTX-2.5 · with sound", wan22: "Wan 2.2 14B · silent" };
+  function videos() {
+    const root = $("videos");
+    root.textContent = "";
+    (data.videos || []).forEach(c => {
+      const [year, ...rest] = c.id.split("-");
+      const strip = el("div", { class: "strip", style: "grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr))" });
+      c.items.forEach(it => {
+        strip.append(el("div", { class: "frame" },
+          el("div", { class: "name" }, el("span", {}, VMODELS[it.v]), el("em", {}, it.sec ? `${Math.round(it.sec)} s to render` : "")),
+          it.f ? el("video", { src: it.f, controls: "", preload: "metadata", playsinline: "", loop: "", style: "width:100%;aspect-ratio:16/9;background:#000;display:block" })
+               : el("div", { style: "aspect-ratio:16/9;display:grid;place-items:center;color:#b9b2a5;font-family:var(--mono);font-size:13px;background:#000" }, "not rendered: Wan was stopped after two clips")));
+      });
+      root.append(el("div", { style: "display:flex;flex-direction:column;gap:8px" },
+        el("div", { class: "scene-head" }, el("span", { class: "year" }, year), el("h2", { style: "font-size:17px" }, rest.join(" "))),
+        el("details", {}, el("summary", {}, "Prompt"), el("p", {}, c.prompt)), strip));
+    });
+  }
+
+  function openLb(i) { lbI = (i + lbList.length) % lbList.length; $("lbimg").src = lbList[lbI].f; $("lbimg").alt = lbList[lbI].cap; $("lbcap").textContent = lbList[lbI].cap; $("lb").hidden = false; }
+  $("lbclose").onclick = () => { $("lb").hidden = true; };
+  $("lbprev").onclick = () => openLb(lbI - 1);
+  $("lbnext").onclick = () => openLb(lbI + 1);
+  document.addEventListener("keydown", (e) => {
+    if ($("lb").hidden) return;
+    if (e.key === "Escape") $("lb").hidden = true; else if (e.key === "ArrowRight") openLb(lbI + 1); else if (e.key === "ArrowLeft") openLb(lbI - 1);
+  });
+
+  fetch("report.json").then(r => r.json()).then(d => { data = d; summary(); videos(); filters(); scenes(); })
+    .catch(() => { $("scenes").textContent = "The results could not be loaded. Reload the page."; });
+})();
+</script>

@@ -1,0 +1,140 @@
+{
+ "flux3_klein": {
+  "common": [
+   "--vae",
+   "/w/models/vae/flux2-vae.safetensors",
+   "--cfg-scale",
+   "1",
+   "--steps",
+   "16",
+   "-W",
+   "1920",
+   "-H",
+   "1088",
+   "--offload-to-cpu",
+   "--vae-tiling",
+   "--sampling-method",
+   "euler"
+  ],
+  "builds": {
+   "bf16": [
+    "--diffusion-model",
+    "/w/models/diffusion_models/flux3-image-klein-bf16.safetensors",
+    "--llm",
+    "/w/models/text_encoders/qwen3vl_4b_bf16.safetensors"
+   ],
+   "q8_0": [
+    "--diffusion-model",
+    "/w/gguf/img/flux-3-image-klein-q8_0.gguf",
+    "--llm",
+    "/w/gguf/img/text-encoder-qwen3-vl-4b-q8_0.gguf"
+   ],
+   "q4_K": [
+    "--diffusion-model",
+    "/w/gguf/img/flux-3-image-klein-q4_K.gguf",
+    "--llm",
+    "/w/gguf/img/text-encoder-qwen3-vl-4b-q8_0.gguf"
+   ],
+   "q4_K-te_q4_K": [
+    "--diffusion-model",
+    "/w/gguf/img/flux-3-image-klein-q4_K.gguf",
+    "--llm",
+    "/w/gguf/img/text-encoder-qwen3-vl-4b-q4_K.gguf"
+   ]
+  }
+ },
+ "zimage_turbo": {
+  "common": [
+   "--vae",
+   "/w/models/vae/ae.safetensors",
+   "--cfg-scale",
+   "1",
+   "--steps",
+   "8",
+   "-W",
+   "1920",
+   "-H",
+   "1088",
+   "--offload-to-cpu",
+   "--vae-tiling"
+  ],
+  "builds": {
+   "bf16": [
+    "--diffusion-model",
+    "/w/models/diffusion_models/z_image_turbo_bf16.safetensors",
+    "--llm",
+    "/w/models/text_encoders/qwen_3_4b.safetensors"
+   ],
+   "q8_0": [
+    "--diffusion-model",
+    "/w/gguf/img/z-image-turbo-q8_0.gguf",
+    "--llm",
+    "/w/gguf/img/text-encoder-qwen3-4b-q8_0.gguf"
+   ],
+   "q6_K": [
+    "--diffusion-model",
+    "/w/gguf/img/z-image-turbo-q6_K.gguf",
+    "--llm",
+    "/w/gguf/img/text-encoder-qwen3-4b-q8_0.gguf"
+   ],
+   "q4_K": [
+    "--diffusion-model",
+    "/w/gguf/img/z-image-turbo-q4_K.gguf",
+    "--llm",
+    "/w/gguf/img/text-encoder-qwen3-4b-q8_0.gguf"
+   ]
+  }
+ },
+ "ming02": {
+  "common": [
+   "--vae",
+   "/w/models/vae/ming_image_vae_bf16.safetensors",
+   "--tokenizer",
+   "/w/ming-src/v02/mllm/tokenizer.json",
+   "--cfg-scale",
+   "1",
+   "--steps",
+   "12",
+   "-W",
+   "2560",
+   "-H",
+   "1440",
+   "--offload-to-cpu",
+   "--vae-tiling",
+   "--sampling-method",
+   "euler"
+  ],
+  "builds": {
+   "bf16": [
+    "--diffusion-model",
+    "/w/models/diffusion_models/ming_image_0.2_design_bf16.safetensors",
+    "--llm",
+    "/w/models/text_encoders/ming_image_0.2_ling_mini_2.0_bf16.safetensors"
+   ],
+   "q8_0": [
+    "--diffusion-model",
+    "/w/gguf/img/ming-image-0.2-design-q8_0.gguf",
+    "--llm",
+    "/w/gguf/img/text-encoder-ling-mini-2.0-ming-image-0.2-q8_0.gguf"
+   ],
+   "q6_K": [
+    "--diffusion-model",
+    "/w/gguf/img/ming-image-0.2-design-q6_K.gguf",
+    "--llm",
+    "/w/gguf/img/text-encoder-ling-mini-2.0-ming-image-0.2-q8_0.gguf"
+   ],
+   "q4_K": [
+    "--diffusion-model",
+    "/w/gguf/img/ming-image-0.2-design-q4_K.gguf",
+    "--llm",
+    "/w/gguf/img/text-encoder-ling-mini-2.0-ming-image-0.2-q8_0.gguf"
+   ],
+   "q4_K-te_q4_K": [
+    "--diffusion-model",
+    "/w/gguf/img/ming-image-0.2-design-q4_K.gguf",
+    "--llm",
+    "/w/gguf/img/text-encoder-ling-mini-2.0-ming-image-0.2-q4_K.gguf"
+   ]
+  }
+ }
+}

@@ -1,0 +1,122 @@
+{
+ "flux3_klein_cap15": {
+  "common": [
+   "--vae",
+   "/workspace/runpod-slim/ComfyUI/models/vae/flux2-vae.safetensors",
+   "--cfg-scale",
+   "1",
+   "--steps",
+   "16",
+   "-W",
+   "1920",
+   "-H",
+   "1088",
+   "--offload-to-cpu",
+   "--vae-tiling",
+   "--sampling-method",
+   "euler",
+   "--max-vram",
+   "15"
+  ],
+  "builds": {
+   "q8_0": [
+    "--diffusion-model",
+    "/root/work/gguf/flux3/flux-3-image-klein-q8_0.gguf",
+    "--llm",
+    "/root/work/gguf/te/qwen3-vl-4b-flux3-q8_0.gguf"
+   ]
+  }
+ },
+ "zimage_turbo_cap15": {
+  "common": [
+   "--vae",
+   "/workspace/runpod-slim/ComfyUI/models/vae/ae.safetensors",
+   "--cfg-scale",
+   "1",
+   "--steps",
+   "8",
+   "-W",
+   "1920",
+   "-H",
+   "1088",
+   "--offload-to-cpu",
+   "--vae-tiling",
+   "--max-vram",
+   "15"
+  ],
+  "builds": {
+   "q8_0": [
+    "--diffusion-model",
+    "/root/work/gguf/zimage/z-image-turbo-q8_0.gguf",
+    "--llm",
+    "/root/work/gguf/te/qwen3-4b-zimage-q8_0.gguf"
+   ]
+  }
+ },
+ "ming02_cap15": {
+  "common": [
+   "--vae",
+   "/workspace/runpod-slim/ComfyUI/models/vae/ming_image_vae_bf16.safetensors",
+   "--tokenizer",
+   "/root/work/ming-src/v02/mllm/tokenizer.json",
+   "--cfg-scale",
+   "1",
+   "--steps",
+   "12",
+   "-W",
+   "2560",
+   "-H",
+   "1440",
+   "--offload-to-cpu",
+   "--vae-tiling",
+   "--sampling-method",
+   "euler",
+   "--max-vram",
+   "15"
+  ],
+  "builds": {
+   "q8_0": [
+    "--diffusion-model",
+    "/root/work/gguf/ming/ming-image-0.2-design-q8_0.gguf",
+    "--llm",
+    "/root/work/gguf/ming/ling-mini-2.0-ming-image-0.2-q8_0.gguf"
+   ],
+   "q4_K-te_q4_K": [
+    "--diffusion-model",
+    "/root/work/gguf/ming/ming-image-0.2-design-q4_K.gguf",
+    "--llm",
+    "/root/work/gguf/ming/ling-mini-2.0-ming-image-0.2-q4_K.gguf"
+   ]
+  }
+ },
+ "ming02_1080_cap15": {
+  "common": [
+   "--vae",
+   "/workspace/runpod-slim/ComfyUI/models/vae/ming_image_vae_bf16.safetensors",
+   "--tokenizer",
+   "/root/work/ming-src/v02/mllm/tokenizer.json",
+   "--cfg-scale",
+   "1",
+   "--steps",
+   "12",
+   "-W",
+   "1920",
+   "-H",
+   "1088",
+   "--offload-to-cpu",
+   "--vae-tiling",
+   "--sampling-method",
+   "euler",
+   "--max-vram",
+   "15"
+  ],
+  "builds": {
+   "q8_0": [
+    "--diffusion-model",
+    "/root/work/gguf/ming/ming-image-0.2-design-q8_0.gguf",
+    "--llm",
+    "/root/work/gguf/ming/ling-mini-2.0-ming-image-0.2-q8_0.gguf"
+   ]
+  }
+ }
+}

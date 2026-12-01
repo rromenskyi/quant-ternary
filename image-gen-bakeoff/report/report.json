@@ -1,0 +1,1020 @@
+{
+ "scenes": [
+  {
+   "id": "1954-kitchen",
+   "prompt": "Kodachrome slide photograph from 1954. A young mother in a polka-dot apron pours coffee at a yellow Formica kitchen table while her husband in a white shirt and narrow tie reads a folded newspaper. Pastel turquoise refrigerator with rounded corners, chrome toaster, checkered linoleum floor, morning sun through lace curtains. Saturated reds and warm skin tones typical of Kodachrome, fine film grain, slight softness at the edges, amateur snapshot composition.",
+   "takes": [
+    {
+     "seed": 1,
+     "none": true,
+     "items": [
+      {
+       "v": "flux3_distilled",
+       "f": "f/7cbc70326d9e.jpg",
+       "won": false,
+       "sec": 32.6
+      },
+      {
+       "v": "ming02",
+       "f": "f/ff3e6d95e4fa.jpg",
+       "won": false,
+       "sec": 77.2
+      },
+      {
+       "v": "zimage_turbo",
+       "f": "f/43fc176986d6.jpg",
+       "won": false,
+       "sec": 25.3
+      },
+      {
+       "v": "hidream_o1",
+       "f": "f/5cb36c79aa46.jpg",
+       "won": false,
+       "sec": 50.2
+      },
+      {
+       "v": "flux3_base",
+       "f": "f/5da42548b5b8.jpg",
+       "won": false,
+       "sec": 56.1
+      }
+     ]
+    },
+    {
+     "seed": 2,
+     "none": false,
+     "items": [
+      {
+       "v": "flux3_distilled",
+       "f": "f/dbda9d061673.jpg",
+       "won": false,
+       "sec": 10.0
+      },
+      {
+       "v": "ming02",
+       "f": "f/9657413f3e3f.jpg",
+       "won": false,
+       "sec": 20.1
+      },
+      {
+       "v": "zimage_turbo",
+       "f": "f/d8b2fa1171c3.jpg",
+       "won": false,
+       "sec": 7.3
+      },
+      {
+       "v": "hidream_o1",
+       "f": "f/7da37f6ab24e.jpg",
+       "won": true,
+       "sec": 37.1
+      },
+      {
+       "v": "flux3_base",
+       "f": "f/8c36ed903c29.jpg",
+       "won": false,
+       "sec": 50.1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "1961-bunker",
+   "prompt": "Documentary photograph from 1961 inside a civil-defense fallout shelter under a government building. Raw concrete walls with stenciled yellow and black radiation signs, rows of steel bunk beds with gray wool blankets, shelves of tin cans and water drums, a single bare bulb in a wire cage, ventilation ducts along the ceiling. Two men in work overalls check a hand-cranked air pump. Ektachrome color with a slight cyan cast, visible grain, underexposed shadows.",
+   "takes": [
+    {
+     "seed": 1,
+     "none": false,
+     "items": [
+      {
+       "v": "flux3_distilled",
+       "f": "f/ed2ede569b19.jpg",
+       "won": false,
+       "sec": 10.0
+      },
+      {
+       "v": "ming02",
+       "f": "f/66bb0393727f.jpg",
+       "won": true,
+       "sec": 20.2
+      },
+      {
+       "v": "zimage_turbo",
+       "f": "f/0cb06dbf20fe.jpg",
+       "won": false,
+       "sec": 7.1
+      },
+      {
+       "v": "hidream_o1",
+       "f": "f/e3b2f2c7efd5.jpg",
+       "won": false,
+       "sec": 37.1
+      },
+      {
+       "v": "flux3_base",
+       "f": "f/efc8a29f4aed.jpg",
+       "won": false,
+       "sec": 50.1
+      }
+     ]
+    },
+    {
+     "seed": 2,
+     "none": false,
+     "items": [
+      {
+       "v": "flux3_distilled",
+       "f": "f/960529be450c.jpg",
+       "won": false,
+       "sec": 10.0
+      },
+      {
+       "v": "ming02",
+       "f": "f/393e2c382573.jpg",
+       "won": true,
+       "sec": 20.2
+      },
+      {
+       "v": "zimage_turbo",
+       "f": "f/f7f9615fe66a.jpg",
+       "won": false,
+       "sec": 7.1
+      },
+      {
+       "v": "hidream_o1",
+       "f": "f/e29cf21378fb.jpg",
+       "won": false,
+       "sec": 37.1
+      },
+      {
+       "v": "flux3_base",
+       "f": "f/b129343fd6d1.jpg",
+       "won": false,
+       "sec": 50.1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "1963-control-room",
+   "prompt": "Black and white press photograph, 1963, Kodak Tri-X film. A secret research facility's control room: banks of reel-to-reel tape computers, blinking lamp panels, a wall map of the coastline with pins. Three engineers in short-sleeved white shirts, horn-rimmed glasses and skinny ties lean over a console, one holding a cigarette. Harsh overhead fluorescent light, deep blacks, coarse grain, slightly tilted framing.",
+   "takes": [
+    {
+     "seed": 1,
+     "none": false,
+     "items": [
+      {
+       "v": "flux3_distilled",
+       "f": "f/0df99218a0c5.jpg",
+       "won": false,
+       "sec": 10.0
+      },
+      {
+       "v": "ming02",
+       "f": "f/d2975f70b36e.jpg",
+       "won": false,
+       "sec": 20.1
+      },
+      {
+       "v": "zimage_turbo",
+       "f": "f/d68ab0071207.jpg",
+       "won": false,
+       "sec": 7.1
+      },
+      {
+       "v": "hidream_o1",
+       "f": "f/3a9d12db4289.jpg",
+       "won": true,
+       "sec": 37.1
+      },
+      {
+       "v": "flux3_base",
+       "f": "f/2a7f462187a2.jpg",
+       "won": false,
+       "sec": 49.4
+      }
+     ]
+    },
+    {
+     "seed": 2,
+     "none": false,
+     "items": [
+      {
+       "v": "flux3_distilled",
+       "f": "f/53812ddeb375.jpg",
+       "won": true,
+       "sec": 10.0
+      },
+      {
+       "v": "ming02",
+       "f": "f/1fb874debfe6.jpg",
+       "won": false,
+       "sec": 20.2
+      },
+      {
+       "v": "zimage_turbo",
+       "f": "f/4d3f3fbb5619.jpg",
+       "won": false,
+       "sec": 8.0
+      },
+      {
+       "v": "hidream_o1",
+       "f": "f/b918cf338608.jpg",
+       "won": false,
+       "sec": 37.1
+      },
+      {
+       "v": "flux3_base",
+       "f": "f/e10dd488d220.jpg",
+       "won": false,
+       "sec": 51.3
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "1968-rain-street",
+   "prompt": "35mm color negative photograph taken at night in 1968. Rain-soaked city street with neon signs for a diner and a cinema reflecting in wet asphalt, a two-tone sedan with round headlights waiting at a red light, pedestrians with umbrellas and trench coats. Halation around the lights, warm tungsten and green fluorescent mix, heavy grain, motion blur on a passing bus.",
+   "takes": [
+    {
+     "seed": 1,
+     "none": false,
+     "items": [
+      {
+       "v": "flux3_distilled",
+       "f": "f/e5cb7c84a270.jpg",
+       "won": true,
+       "sec": 10.0
+      },
+      {
+       "v": "ming02",
+       "f": "f/f416ce842cbb.jpg",
+       "won": false,
+       "sec": 20.1
+      },
+      {
+       "v": "zimage_turbo",
+       "f": "f/0e843f5f8c18.jpg",
+       "won": false,
+       "sec": 8.1
+      },
+      {
+       "v": "hidream_o1",
+       "f": "f/d27587af40f5.jpg",
+       "won": false,
+       "sec": 37.1
+      },
+      {
+       "v": "flux3_base",
+       "f": "f/62a6617096ce.jpg",
+       "won": false,
+       "sec": 50.1
+      }
+     ]
+    },
+    {
+     "seed": 2,
+     "none": false,
+     "items": [
+      {
+       "v": "flux3_distilled",
+       "f": "f/ab40a8f94f9d.jpg",
+       "won": false,
+       "sec": 10.1
+      },
+      {
+       "v": "ming02",
+       "f": "f/6c8154fb7b24.jpg",
+       "won": false,
+       "sec": 20.2
+      },
+      {
+       "v": "zimage_turbo",
+       "f": "f/76e8bc334a32.jpg",
+       "won": true,
+       "sec": 7.0
+      },
+      {
+       "v": "hidream_o1",
+       "f": "f/b598cdee772d.jpg",
+       "won": false,
+       "sec": 38.1
+      },
+      {
+       "v": "flux3_base",
+       "f": "f/3225eba49c29.jpg",
+       "won": false,
+       "sec": 50.1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "1972-gas-station",
+   "prompt": "Faded instant photo from 1972 with a white border. A rural roadside gas station at dusk: two round-top fuel pumps, a hand-painted sign, a dusty pickup truck, an attendant in a cap and coveralls wiping the windshield. Washed-out yellows and magentas, soft focus, light leak in the corner, flat flash-less exposure.",
+   "takes": [
+    {
+     "seed": 1,
+     "none": false,
+     "items": [
+      {
+       "v": "flux3_distilled",
+       "f": "f/3fe0dc567ecc.jpg",
+       "won": false,
+       "sec": 10.0
+      },
+      {
+       "v": "ming02",
+       "f": "f/e9d9c2dc4563.jpg",
+       "won": false,
+       "sec": 20.1
+      },
+      {
+       "v": "zimage_turbo",
+       "f": "f/24886abfd744.jpg",
+       "won": true,
+       "sec": 7.1
+      },
+      {
+       "v": "hidream_o1",
+       "f": "f/226d12cb301a.jpg",
+       "won": false,
+       "sec": 37.1
+      },
+      {
+       "v": "flux3_base",
+       "f": "f/1aefe36dbb3f.jpg",
+       "won": false,
+       "sec": 49.5
+      }
+     ]
+    },
+    {
+     "seed": 2,
+     "none": false,
+     "items": [
+      {
+       "v": "flux3_distilled",
+       "f": "f/a4035b853cb3.jpg",
+       "won": true,
+       "sec": 10.1
+      },
+      {
+       "v": "ming02",
+       "f": "f/0bda38f10ff6.jpg",
+       "won": false,
+       "sec": 20.2
+      },
+      {
+       "v": "zimage_turbo",
+       "f": "f/23864133aaf6.jpg",
+       "won": false,
+       "sec": 7.1
+      },
+      {
+       "v": "hidream_o1",
+       "f": "f/907803a2444e.jpg",
+       "won": false,
+       "sec": 37.1
+      },
+      {
+       "v": "flux3_base",
+       "f": "f/ba9211b69e81.jpg",
+       "won": false,
+       "sec": 50.1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "1976-family-portrait",
+   "prompt": "Square snapshot from 1976 taken with a cheap pocket camera and direct flash. A family of five squeezed onto a brown plaid sofa in a living room with wood paneling and orange shag carpet; the father has sideburns and a wide-collar shirt, the kids wear striped turtlenecks, a console TV on the side. Red-eye, harsh flash shadow on the wall, slightly warm color shift, film grain.",
+   "takes": [
+    {
+     "seed": 1,
+     "none": false,
+     "items": [
+      {
+       "v": "flux3_distilled",
+       "f": "f/bda6194b7528.jpg",
+       "won": false,
+       "sec": 10.0
+      },
+      {
+       "v": "ming02",
+       "f": "f/faec68e8a1f8.jpg",
+       "won": false,
+       "sec": 20.1
+      },
+      {
+       "v": "zimage_turbo",
+       "f": "f/bb05450a391b.jpg",
+       "won": false,
+       "sec": 7.0
+      },
+      {
+       "v": "hidream_o1",
+       "f": "f/ea78b7cfe37e.jpg",
+       "won": true,
+       "sec": 37.2
+      },
+      {
+       "v": "flux3_base",
+       "f": "f/5743923b0d4f.jpg",
+       "won": false,
+       "sec": 50.3
+      }
+     ]
+    },
+    {
+     "seed": 2,
+     "none": false,
+     "items": [
+      {
+       "v": "flux3_distilled",
+       "f": "f/387edf5ef2d0.jpg",
+       "won": false,
+       "sec": 10.1
+      },
+      {
+       "v": "ming02",
+       "f": "f/c526de080cc3.jpg",
+       "won": true,
+       "sec": 20.1
+      },
+      {
+       "v": "zimage_turbo",
+       "f": "f/881419754c12.jpg",
+       "won": false,
+       "sec": 7.0
+      },
+      {
+       "v": "hidream_o1",
+       "f": "f/21fd6743b680.jpg",
+       "won": false,
+       "sec": 37.1
+      },
+      {
+       "v": "flux3_base",
+       "f": "f/fbb6fda8ef35.jpg",
+       "won": false,
+       "sec": 50.1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "1979-bus-station",
+   "prompt": "Documentary color photograph from 1979 inside a crowded intercity bus station waiting room. Fluorescent tube lighting with a green cast, molded plastic chairs bolted in rows, travelers with vinyl suitcases, a soldier asleep on his duffel bag, a departure board with flip letters, a vending machine. Candid street-photography framing, grain, muted colors.",
+   "takes": [
+    {
+     "seed": 1,
+     "none": false,
+     "items": [
+      {
+       "v": "flux3_distilled",
+       "f": "f/8bc68266f35e.jpg",
+       "won": true,
+       "sec": 10.0
+      },
+      {
+       "v": "ming02",
+       "f": "f/30c8c583583d.jpg",
+       "won": false,
+       "sec": 20.1
+      },
+      {
+       "v": "zimage_turbo",
+       "f": "f/fc407398eaaa.jpg",
+       "won": false,
+       "sec": 7.3
+      },
+      {
+       "v": "hidream_o1",
+       "f": "f/d4f99d2fa8f4.jpg",
+       "won": false,
+       "sec": 37.1
+      },
+      {
+       "v": "flux3_base",
+       "f": "f/ef26c3530f1c.jpg",
+       "won": false,
+       "sec": 50.1
+      }
+     ]
+    },
+    {
+     "seed": 2,
+     "none": false,
+     "items": [
+      {
+       "v": "flux3_distilled",
+       "f": "f/85c5832f0323.jpg",
+       "won": false,
+       "sec": 10.0
+      },
+      {
+       "v": "ming02",
+       "f": "f/d381573c4dcb.jpg",
+       "won": false,
+       "sec": 20.1
+      },
+      {
+       "v": "zimage_turbo",
+       "f": "f/957580708c52.jpg",
+       "won": true,
+       "sec": 7.3
+      },
+      {
+       "v": "hidream_o1",
+       "f": "f/aec9df0f08d5.jpg",
+       "won": false,
+       "sec": 37.1
+      },
+      {
+       "v": "flux3_base",
+       "f": "f/ec653234443c.jpg",
+       "won": false,
+       "sec": 50.1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "1984-mall",
+   "prompt": "Color snapshot from 1984 at a shopping mall food court. Teenagers with big permed hair, denim jackets and neon windbreakers laugh around a table with paper cups and a tray of fries, a fountain and potted palms behind them, skylight above. Slightly soft 110 film look, saturated primary colors, mild vignetting.",
+   "takes": [
+    {
+     "seed": 1,
+     "none": false,
+     "items": [
+      {
+       "v": "flux3_distilled",
+       "f": "f/1495123b8025.jpg",
+       "won": true,
+       "sec": 10.0
+      },
+      {
+       "v": "ming02",
+       "f": "f/f21cedabfb99.jpg",
+       "won": false,
+       "sec": 20.1
+      },
+      {
+       "v": "zimage_turbo",
+       "f": "f/3d35d8fcb00f.jpg",
+       "won": false,
+       "sec": 7.0
+      },
+      {
+       "v": "hidream_o1",
+       "f": "f/82b95f22039d.jpg",
+       "won": false,
+       "sec": 37.1
+      },
+      {
+       "v": "flux3_base",
+       "f": "f/193834025c50.jpg",
+       "won": false,
+       "sec": 50.1
+      }
+     ]
+    },
+    {
+     "seed": 2,
+     "none": false,
+     "items": [
+      {
+       "v": "flux3_distilled",
+       "f": "f/a389272b0a6e.jpg",
+       "won": true,
+       "sec": 10.0
+      },
+      {
+       "v": "ming02",
+       "f": "f/54a0a99a8fe4.jpg",
+       "won": false,
+       "sec": 20.2
+      },
+      {
+       "v": "zimage_turbo",
+       "f": "f/e844edcdac17.jpg",
+       "won": false,
+       "sec": 7.0
+      },
+      {
+       "v": "hidream_o1",
+       "f": "f/b0597a5f7aa3.jpg",
+       "won": false,
+       "sec": 36.4
+      },
+      {
+       "v": "flux3_base",
+       "f": "f/5b3da7a71cae.jpg",
+       "won": false,
+       "sec": 50.1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "1988-arctic-bunker",
+   "prompt": "Military archival photograph from 1988. The steel blast door of a bunker built into a snowy hillside in a pine forest, a radar dome on the ridge above. Two soldiers in white winter camouflage with fur hats stand guard, breath visible in the cold air. Overcast flat light, cool desaturated color, grain, slight overexposure of the snow.",
+   "takes": [
+    {
+     "seed": 1,
+     "none": false,
+     "items": [
+      {
+       "v": "flux3_distilled",
+       "f": "f/7bc05ac4bb97.jpg",
+       "won": false,
+       "sec": 10.0
+      },
+      {
+       "v": "ming02",
+       "f": "f/7ced08148482.jpg",
+       "won": false,
+       "sec": 22.1
+      },
+      {
+       "v": "zimage_turbo",
+       "f": "f/a256de28469c.jpg",
+       "won": true,
+       "sec": 7.3
+      },
+      {
+       "v": "hidream_o1",
+       "f": "f/80ab4fff29e0.jpg",
+       "won": false,
+       "sec": 37.2
+      },
+      {
+       "v": "flux3_base",
+       "f": "f/facc1e33ef89.jpg",
+       "won": false,
+       "sec": 50.1
+      }
+     ]
+    },
+    {
+     "seed": 2,
+     "none": false,
+     "items": [
+      {
+       "v": "flux3_distilled",
+       "f": "f/1589db9705d3.jpg",
+       "won": false,
+       "sec": 10.0
+      },
+      {
+       "v": "ming02",
+       "f": "f/3c392ddad22b.jpg",
+       "won": false,
+       "sec": 20.1
+      },
+      {
+       "v": "zimage_turbo",
+       "f": "f/8d1f4b47a730.jpg",
+       "won": true,
+       "sec": 7.1
+      },
+      {
+       "v": "hidream_o1",
+       "f": "f/16e6c7e3e391.jpg",
+       "won": false,
+       "sec": 37.1
+      },
+      {
+       "v": "flux3_base",
+       "f": "f/75fb0907b71f.jpg",
+       "won": false,
+       "sec": 50.1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "1993-office",
+   "prompt": "Disposable camera photo from 1993 in an open-plan office. Gray cubicle walls, beige CRT computers and keyboards, a fax machine, coworkers in oversized blazers and pleated trousers gather around a birthday cake with candles. Strong on-camera flash, bright foreground and dark background, slightly green fluorescent tint, soft plastic-lens sharpness.",
+   "takes": [
+    {
+     "seed": 1,
+     "none": false,
+     "items": [
+      {
+       "v": "flux3_distilled",
+       "f": "f/f617eafb1a7e.jpg",
+       "won": true,
+       "sec": 10.3
+      },
+      {
+       "v": "ming02",
+       "f": "f/c8e35849b1c1.jpg",
+       "won": false,
+       "sec": 21.1
+      },
+      {
+       "v": "zimage_turbo",
+       "f": "f/0e154543e940.jpg",
+       "won": false,
+       "sec": 7.0
+      },
+      {
+       "v": "hidream_o1",
+       "f": "f/1dbc42fbc97d.jpg",
+       "won": false,
+       "sec": 37.1
+      },
+      {
+       "v": "flux3_base",
+       "f": "f/98e2234affd3.jpg",
+       "won": false,
+       "sec": 49.1
+      }
+     ]
+    },
+    {
+     "seed": 2,
+     "none": false,
+     "items": [
+      {
+       "v": "flux3_distilled",
+       "f": "f/2e97334fff8b.jpg",
+       "won": false,
+       "sec": 10.0
+      },
+      {
+       "v": "ming02",
+       "f": "f/728de2c32d4a.jpg",
+       "won": true,
+       "sec": 20.2
+      },
+      {
+       "v": "zimage_turbo",
+       "f": "f/327c611b3783.jpg",
+       "won": false,
+       "sec": 7.1
+      },
+      {
+       "v": "hidream_o1",
+       "f": "f/a9ea36a2aa88.jpg",
+       "won": false,
+       "sec": 37.1
+      },
+      {
+       "v": "flux3_base",
+       "f": "f/6e6fdde36ca6.jpg",
+       "won": false,
+       "sec": 49.1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "1997-garage-party",
+   "prompt": "Point-and-shoot film snapshot from 1997 with an orange date stamp '97 8 14 in the bottom right corner. Teenagers at a garage party at night: a drum kit, a string of Christmas lights, a boombox, flannel shirts and baggy jeans, someone holding a can of soda toward the camera. Direct flash, overexposed faces in front, deep shadows behind, warm color negative film.",
+   "takes": [
+    {
+     "seed": 1,
+     "none": false,
+     "items": [
+      {
+       "v": "flux3_distilled",
+       "f": "f/034830b15e9d.jpg",
+       "won": false,
+       "sec": 10.0
+      },
+      {
+       "v": "ming02",
+       "f": "f/a033dfd99ac9.jpg",
+       "won": true,
+       "sec": 20.2
+      },
+      {
+       "v": "zimage_turbo",
+       "f": "f/6879bb5837bc.jpg",
+       "won": false,
+       "sec": 7.3
+      },
+      {
+       "v": "hidream_o1",
+       "f": "f/e7e383bb0256.jpg",
+       "won": false,
+       "sec": 37.3
+      },
+      {
+       "v": "flux3_base",
+       "f": "f/bd06cf6181e8.jpg",
+       "won": false,
+       "sec": 50.1
+      }
+     ]
+    },
+    {
+     "seed": 2,
+     "none": false,
+     "items": [
+      {
+       "v": "flux3_distilled",
+       "f": "f/2988382983e0.jpg",
+       "won": true,
+       "sec": 10.0
+      },
+      {
+       "v": "ming02",
+       "f": "f/b76c5a207e55.jpg",
+       "won": false,
+       "sec": 20.2
+      },
+      {
+       "v": "zimage_turbo",
+       "f": "f/423afbe30f6c.jpg",
+       "won": false,
+       "sec": 7.3
+      },
+      {
+       "v": "hidream_o1",
+       "f": "f/f19684dfa395.jpg",
+       "won": false,
+       "sec": 37.1
+      },
+      {
+       "v": "flux3_base",
+       "f": "f/0683373ce70e.jpg",
+       "won": false,
+       "sec": 50.2
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "2003-market",
+   "prompt": "Early consumer digital camera photo from 2003, 3 megapixels. A busy street market at noon: fruit stalls under blue tarps, a vendor counting coins, a scooter, a man talking on a small flip phone. Harsh midday sun with blown-out highlights, purple fringing on high-contrast edges, JPEG compression artifacts, slightly oversaturated colors and auto white balance.",
+   "takes": [
+    {
+     "seed": 1,
+     "none": false,
+     "items": [
+      {
+       "v": "flux3_distilled",
+       "f": "f/5e357f940037.jpg",
+       "won": false,
+       "sec": 10.0
+      },
+      {
+       "v": "ming02",
+       "f": "f/dbaf505bef8e.jpg",
+       "won": true,
+       "sec": 20.1
+      },
+      {
+       "v": "zimage_turbo",
+       "f": "f/7c33709720ba.jpg",
+       "won": false,
+       "sec": 7.1
+      },
+      {
+       "v": "hidream_o1",
+       "f": "f/0fdc8a7c1d4e.jpg",
+       "won": false,
+       "sec": 37.5
+      },
+      {
+       "v": "flux3_base",
+       "f": "f/901368a5e968.jpg",
+       "won": false,
+       "sec": 50.1
+      }
+     ]
+    },
+    {
+     "seed": 2,
+     "none": false,
+     "items": [
+      {
+       "v": "flux3_distilled",
+       "f": "f/9bfa27260430.jpg",
+       "won": true,
+       "sec": 10.1
+      },
+      {
+       "v": "ming02",
+       "f": "f/4a8f4d361947.jpg",
+       "won": false,
+       "sec": 20.1
+      },
+      {
+       "v": "zimage_turbo",
+       "f": "f/229ce346b787.jpg",
+       "won": false,
+       "sec": 7.1
+      },
+      {
+       "v": "hidream_o1",
+       "f": "f/5dfdb766cb0b.jpg",
+       "won": false,
+       "sec": 37.1
+      },
+      {
+       "v": "flux3_base",
+       "f": "f/4488fba669c7.jpg",
+       "won": false,
+       "sec": 50.1
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "wins": {
+  "none": 1,
+  "hidream_o1": 3,
+  "ming02": 6,
+  "flux3_distilled": 9,
+  "zimage_turbo": 5
+ },
+ "median_sec": {
+  "ming02": 20.15,
+  "hidream_o1": 37.1,
+  "zimage_turbo": 7.1,
+  "flux3_distilled": 10.0,
+  "flux3_base": 50.1
+ },
+ "videos": [
+  {
+   "id": "1961-bunker-16mm",
+   "prompt": "Archival 16mm film footage from 1961. Inside a concrete fallout shelter, a civil-defense officer in a helmet walks slowly past steel bunk beds and shelves of canned food, the bare bulb above him flickering. The camera pans to follow him. Black and white, film grain, scratches and dust, slight gate weave, soft focus.",
+   "items": [
+    {
+     "v": "ltx25",
+     "f": "v/ltx25/1961-bunker-16mm_s1.mp4",
+     "sec": 294.3
+    },
+    {
+     "v": "wan22",
+     "f": "v/wan22/1961-bunker-16mm_s1.mp4",
+     "sec": 1419.9
+    }
+   ]
+  },
+  {
+   "id": "1974-picnic-8mm",
+   "prompt": "Super 8 home movie from 1974. A family picnic by a lake: a father in a short-sleeved shirt lights a charcoal grill, children run across the grass, a mother waves at the camera. Handheld shaky camera, faded warm colors, heavy grain, overexposed sky, light flicker.",
+   "items": [
+    {
+     "v": "ltx25",
+     "f": "v/ltx25/1974-picnic-8mm_s1.mp4",
+     "sec": 103.5
+    },
+    {
+     "v": "wan22",
+     "f": "v/wan22/1974-picnic-8mm_s1.mp4",
+     "sec": 1514.0
+    }
+   ]
+  },
+  {
+   "id": "1994-birthday-vhs",
+   "prompt": "VHS camcorder footage from 1994 with a white timestamp 'MAR 12 1994 7:42 PM' in the corner. A kid blows out candles on a birthday cake in a dim living room while relatives clap; the camera zooms in clumsily. Video noise, color bleeding, tracking lines at the bottom, warm tungsten light.",
+   "items": [
+    {
+     "v": "ltx25",
+     "f": "v/ltx25/1994-birthday-vhs_s1.mp4",
+     "sec": 101.6
+    },
+    {
+     "v": "wan22",
+     "f": null,
+     "sec": null
+    }
+   ]
+  },
+  {
+   "id": "1957-newsreel",
+   "prompt": "1957 newsreel footage. A crowd in hats and coats watches a tall experimental rocket on a launch tower in a desert; a countdown, then white smoke and flame as the rocket lifts off. Black and white, high contrast, film grain and scratches, slightly accelerated frame rate.",
+   "items": [
+    {
+     "v": "ltx25",
+     "f": "v/ltx25/1957-newsreel_s1.mp4",
+     "sec": 101.5
+    },
+    {
+     "v": "wan22",
+     "f": null,
+     "sec": null
+    }
+   ]
+  }
+ ]
+}
