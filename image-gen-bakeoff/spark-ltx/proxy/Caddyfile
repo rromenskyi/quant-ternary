@@ -14,12 +14,12 @@ spark.ipsupport.biz:8190 {
 	reverse_proxy ltx-api:8190
 }
 
-# Gemma 4 26B (llama-server, OpenAI-compatible)
+# LLMs (llama-server in router mode: one model at a time, loaded on demand, unloaded after 5 min idle)
 spark.ipsupport.biz:8191 {
 	request_body {
 		max_size 64MB
 	}
-	reverse_proxy gemma-26b:8080 {
+	reverse_proxy llm:8080 {
 		flush_interval -1
 	}
 }

@@ -54,6 +54,35 @@ MAX_PENDING = int(os.environ.get("MAX_PENDING", "8"))
 SIZES = {"1280x704": (1280, 704), "960x544": (960, 544), "768x448": (768, 448),
          "704x1280": (704, 1280), "544x960": (544, 960)}
 
+# The Spark's memory is shared with the LLM router (llama-server in router mode,
+# container "llm"): before a job goes to ComfyUI, unload its models when less than
+# STUDIO_FREE_GB is available. The router's key sits in /state/llm_token.
+LLM = os.environ.get("LLM_URL", "http://llm:8080")
+LLM_TOKEN = STATE / "llm_token"
+STUDIO_FREE_GB = float(os.environ.get("STUDIO_FREE_GB", "64"))
+
+
+def _mem_available_gb() -> float | None:
+    with open("/proc/meminfo") as f:
+        for line in f:
+            if line.startswith("MemAvailable:"):
+                return int(line.split()[1]) / 2**20
+    return None
+
+
+def _free_llm() -> None:
+    try:
+        avail = _mem_available_gb()
+        if avail is None or avail >= STUDIO_FREE_GB or not LLM_TOKEN.exists():
+            return
+        h = {"Authorization": "Bearer " + LLM_TOKEN.read_text().strip()}
+        for m in httpx.get(LLM + "/models", headers=h, timeout=10).json().get("data", []):
+            if (m.get("status") or {}).get("value", "unloaded") != "unloaded":
+                httpx.post(LLM + "/models/unload", json={"model": m["id"]}, headers=h, timeout=120)
+    except Exception:  # the router being down must not stop the Studio
+        pass
+
+
 app = FastAPI(title="Spark video and image API", version="1.2")
 _lock = threading.Lock()
 _jobs_path = STATE / "jobs.json"
@@ -203,6 +232,7 @@ def _create_video(req: VideoRequest, image_from: Path | None = None) -> dict:
     w, h = SIZES[req.size]
     kw = {"negative": req.negative_prompt} if req.negative_prompt else {}
     graph = build(req.prompt, seed, req.seconds, w, h, f"api/{jid}", image=image_name, **kw)
+    _free_llm()
     r = httpx.post(COMFY + "/prompt", json={"prompt": graph}, timeout=60)
     if r.status_code != 200:
         raise HTTPException(502, f"ComfyUI rejected the job: {r.text[:300]}")
@@ -256,6 +286,7 @@ def _create_image(req: ImageRequest, image_from: Path | None = None) -> dict:
     seed = req.seed if req.seed is not None else random.randrange(2**32)
     src = _stage(image_from, jid) if image_from else _upload(req.image, jid) if req.image else None
     edit = {"refs": (src,), "ref_mp": req.megapixels} if src else {}
+    _free_llm()
     r = httpx.post(COMFY + "/prompt", json={"prompt": builder(req.prompt, seed, w, h, f"api/{jid}", **edit)},
                    timeout=60)
     if r.status_code != 200:

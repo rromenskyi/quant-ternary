@@ -67,14 +67,18 @@ docker run -d --name comfy-ltx --restart unless-stopped --user $(id -u):$(id -g)
 docker run -d --name ltx-api --restart unless-stopped --user $(id -u):$(id -g) \
   -e HOME=/app --network ltx-net -v ~/comfy-ltx/api:/app \
   -v ~/comfy-ltx/api/state:/state -v ~/comfy-ltx/output/api:/out/api -v ~/comfy-ltx/input:/in python:3.12-slim bash /app/start_api.sh
-# Gemma 4 26B-A4B (ggml-org GGUF: Q8_0, BF16 mmproj, Q8_0 MTP draft; llm/dl.sh), token in ~/llm-gemma/state/token
-docker run -d --name gemma-26b --restart unless-stopped --gpus all --user $(id -u):$(id -g) \
-  --memory=44g --memory-swap=44g --network ltx-net -v ~/llm-gemma/models:/models:ro \
-  -v ~/llm-gemma/state/token:/run/token:ro ghcr.io/ggml-org/llama.cpp:server-cuda \
-  -m /models/gemma-4-26B-A4B-it-Q8_0.gguf --mmproj /models/mmproj-gemma-4-26B-A4B-it-BF16.gguf \
-  --spec-type draft-mtp -md /models/mtp-gemma-4-26B-A4B-it-Q8_0.gguf -ngl 999 -ngld 999 -fa on \
-  -c 131072 -np 4 -b 2048 -ub 2048 --image-min-tokens 1120 --image-max-tokens 1120 \
-  --jinja --alias gemma-4-26b-a4b-it --api-key-file /run/token --no-webui --host 0.0.0.0 --port 8080
+# LLMs: llama-server in router mode (container llm, the image's own llama-server, no third-party
+# proxy). Presets in llm/models.ini (~/llm-gemma/models.ini): Gemma 4 26B-A4B (ggml-org GGUF: Q8_0,
+# BF16 mmproj, Q8_0 MTP draft; llm/dl.sh) and Qwen3.8-Flash-Next (ISTA-DASLab GSQ-RCO IQ3_S,
+# ~/llm-gemma/dl-qwen.sh). One model resident at a time (--models-max 1), loaded by the first
+# request that names it, unloaded after 5 min without requests; --offline: names outside the
+# presets never download. Token in ~/llm-gemma/state/token (the same key as before).
+docker run -d --name llm --restart unless-stopped --gpus all --user $(id -u):$(id -g) \
+  --memory=80g --memory-swap=80g --network ltx-net -v ~/llm-gemma/models:/models:ro \
+  -v ~/llm-gemma/models.ini:/cfg/models.ini:ro -v ~/llm-gemma/state/token:/run/token:ro \
+  ghcr.io/ggml-org/llama.cpp:server-cuda --models-preset /cfg/models.ini --models-max 1 \
+  --sleep-idle-seconds 300 --offline --api-key-file /run/token --no-webui --host 0.0.0.0 --port 8080
+# (the old single-model container gemma-26b is stopped with restart=no, kept for a rollback)
 # TLS front (proxy/: Caddy + Cloudflare DNS plugin, Let's Encrypt via DNS-01);
 # ~/spark-proxy/cf.env holds CF_API_TOKEN (Zone DNS Edit + Zone Read, one zone), mode 600
 docker build -t spark-caddy:2.10-cf ~/spark-proxy
@@ -93,6 +97,16 @@ while it held ~33 GB, and 7 GB for ComfyUI while it held 46 GB. llama-server
 allocates its weights and KV cache once at start; ComfyUI keeps the last
 models loaded.
 
+The router (2026-12-02): a request naming a model that is not resident
+loads it first (Gemma: ~60-75 s cold, then ~2 s for a short answer);
+`GET /models` (token) shows each model's state; `POST /models/load` and
+`/models/unload` with `{"model": ...}`. Memory is shared with ComfyUI, so
+`ltx-api` checks `MemAvailable` before each job it sends to ComfyUI and,
+below `STUDIO_FREE_GB` (64), unloads the router's models (key in
+`~/comfy-ltx/api/state/llm_token`, 600). The other way is not guarded: a
+large model asked for while ComfyUI holds a big workflow can still run the
+machine out of memory.
+
 Gemma on the GB10 through Caddy: ~45-50 tokens/s generated per request,
 ~2100 tokens/s prompt, MTP draft acceptance ~32%; vision works with
 data-URL images. With the default `-ub 512` llama-server capped Gemma's image
@@ -103,5 +117,5 @@ min = max = 1120 every image is read at full detail: ~1200 prompt tokens,
 
 Without `USER`/`LOGNAME`, ComfyUI's text encoding fails as a non-root user in
 the container (`getpwuid(): uid not found`). Remove everything with
-`docker rm -f comfy-ltx ltx-api gemma-26b spark-caddy; docker network rm ltx-net; rm -rf ~/comfy-ltx ~/llm-gemma ~/spark-proxy`
+`docker rm -f comfy-ltx ltx-api llm gemma-26b spark-caddy; docker network rm ltx-net; rm -rf ~/comfy-ltx ~/llm-gemma ~/spark-proxy`
 (and `docker rmi` the images).
