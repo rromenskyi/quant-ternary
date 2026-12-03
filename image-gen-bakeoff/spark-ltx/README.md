@@ -69,15 +69,22 @@ docker run -d --name ltx-api --restart unless-stopped --user $(id -u):$(id -g) \
   -v ~/comfy-ltx/api/state:/state -v ~/comfy-ltx/output/api:/out/api -v ~/comfy-ltx/input:/in python:3.12-slim bash /app/start_api.sh
 # LLMs: llama-server in router mode (container llm, the image's own llama-server, no third-party
 # proxy). Presets in llm/models.ini (~/llm-gemma/models.ini): Gemma 4 26B-A4B (ggml-org GGUF: Q8_0,
-# BF16 mmproj, Q8_0 MTP draft; llm/dl.sh) and Qwen3.8-Flash-Next (ISTA-DASLab GSQ-RCO IQ3_S,
-# ~/llm-gemma/dl-qwen.sh). One model resident at a time (--models-max 1), loaded by the first
-# request that names it, unloaded after 5 min without requests; --offline: names outside the
-# presets never download. Token in ~/llm-gemma/state/token (the same key as before).
+# BF16 mmproj, Q8_0 MTP draft; llm/dl.sh), Qwen3.8-Flash-Next (ISTA-DASLab GSQ-RCO IQ3_S,
+# ~/llm-gemma/dl-qwen.sh) and Nemotron 3.5 Bolt 74B-A9B 24GB (NVIDIA GGUF, IQ2_XXS experts with
+# QAD, DFlash/LiLiCorr drafter; ~/llm-gemma/dl-bolt.sh). One model resident at a time
+# (--models-max 1), loaded by the first request that names it, unloaded after 5 min without
+# requests; --offline: names outside the presets never download. Token in ~/llm-gemma/state/token.
+# Image: llama.cpp built from upstream source for sm_121 (llm/build-llama-sm121.sh, tag b12939).
+# The ghcr.io server-cuda image has no NVFP4 MMQ kernels for the GB10 and Bolt crashes on it
+# ("quantize_mmq_nvfp4 has no device code compatible"); NVIDIA's card asks for an sm_121 build.
 docker run -d --name llm --restart unless-stopped --gpus all --user $(id -u):$(id -g) \
   --memory=80g --memory-swap=80g --network ltx-net -v ~/llm-gemma/models:/models:ro \
   -v ~/llm-gemma/models.ini:/cfg/models.ini:ro -v ~/llm-gemma/state/token:/run/token:ro \
-  ghcr.io/ggml-org/llama.cpp:server-cuda --models-preset /cfg/models.ini --models-max 1 \
+  local/llama.cpp:server-cuda-sm121-b12939 --models-preset /cfg/models.ini --models-max 1 \
   --sleep-idle-seconds 300 --offline --api-key-file /run/token --no-webui --host 0.0.0.0 --port 8080
+# Measured 2026-12-03 on the new image: Bolt 75 tok/s with thinking (DFlash acceptance 0.49,
+# mean 4.4 tokens), 88-100 tok/s short answers, tool calls OK; Gemma 85 tok/s, Qwen 31 tok/s.
+# Rollback: the same command with ghcr.io/ggml-org/llama.cpp:server-cuda (Bolt then fails).
 # (the old single-model container gemma-26b is stopped with restart=no, kept for a rollback)
 # TLS front (proxy/: Caddy + Cloudflare DNS plugin, Let's Encrypt via DNS-01);
 # ~/spark-proxy/cf.env holds CF_API_TOKEN (Zone DNS Edit + Zone Read, one zone), mode 600
