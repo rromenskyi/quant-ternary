@@ -84,6 +84,7 @@ docker run -d --name llm --restart unless-stopped --gpus all --user $(id -u):$(i
   --sleep-idle-seconds 300 --offline --api-key-file /run/token --no-webui --host 0.0.0.0 --port 8080
 # Measured 2026-12-03 on the new image: Bolt 75 tok/s with thinking (DFlash acceptance 0.49,
 # mean 4.4 tokens), 88-100 tok/s short answers, tool calls OK; Gemma 85 tok/s, Qwen 31 tok/s.
+# Bolt with 2 slots (256K each): two requests at once 56 + 45 tok/s, 90 tok/s in total.
 # Rollback: the same command with ghcr.io/ggml-org/llama.cpp:server-cuda (Bolt then fails).
 # (the old single-model container gemma-26b is stopped with restart=no, kept for a rollback)
 # TLS front (proxy/: Caddy + Cloudflare DNS plugin, Let's Encrypt via DNS-01);
