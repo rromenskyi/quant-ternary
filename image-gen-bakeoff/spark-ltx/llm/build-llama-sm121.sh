@@ -4,7 +4,7 @@
 # 74B-A9B 24GB needs ("quantize_mmq_nvfp4 has no device code"). Runs detached; log in
 # ~/llm-gemma/build.log. Memory capped at 48 GB, 10 compile jobs.
 set -e
-TAG=b12939
+TAG=${1:-b12939}   # llama.cpp release tag, e.g. bash -s -- b13016
 mkdir -p ~/llm-gemma/src
 cd ~/llm-gemma/src
 rm -rf llama.cpp
