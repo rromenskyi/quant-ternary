@@ -90,6 +90,7 @@ docker run -d --name llm --restart unless-stopped --gpus all --user $(id -u):$(i
 # Qwen4 (b13016, 2 x 128K): 66-69 tok/s, MTP acceptance 0.60, tool calls OK; 85 of 121 GB in use.
 # KV cache q8_0 for all presets (2026-12-05): Qwen4 85 -> 79 GB in use, speeds unchanged
 # (Gemma 86, Qwen3.8 32, Bolt 102 short, Qwen4 73 tok/s).
+# Then contexts raised: Gemma 4 x 64K (55 GB in use), Qwen4 2 x 256K (86 GB in use).
 # Rollback: the same command with ghcr.io/ggml-org/llama.cpp:server-cuda (Bolt then fails).
 # (the old single-model container gemma-26b is stopped with restart=no, kept for a rollback)
 # TLS front (proxy/: Caddy + Cloudflare DNS plugin, Let's Encrypt via DNS-01);
