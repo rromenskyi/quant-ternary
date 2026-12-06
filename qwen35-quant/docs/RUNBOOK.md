@@ -179,3 +179,21 @@ delta-rule convolution runs torch's reference code, slower but fine.
 
 Over SSH, never `pkill -f <script name>`: the SSH command naming it dies
 too. And `cd X && cmd &` runs the `cd` in the background subshell only.
+
+## 9. Qwen4-35B-A3B
+
+MLX: `VARIANT=qwen4-35b` (see FINDINGS). The pod needs >= 230 GB RAM (114 GB bf16 in CPU
+memory): check `memoryInGb` in `runpodctl pod create`'s answer and retry another data center
+when it's lower (US-MD-1 had 250). Volume 600 GB.
+
+GGUF, on a machine with a CUDA GPU and ~400 GB of disk (here the DGX Spark):
+
+```bash
+docker run -d --name qwen4-gguf --gpus all --user "$(id -u):$(id -g)" --memory 100g \
+  -e HOME=/tmp -e USER="$USER" -e LOGNAME="$USER" \
+  -v /srv/spark/quant/qwen4:/q -v "$PWD/poc":/poc:ro \
+  --entrypoint bash ghcr.io/ggml-org/llama.cpp:full-cuda /poc/qwen4_gguf_pipeline.sh
+```
+
+`/q/bf16` is the HF snapshot, `/q/data/{wiki.test.raw,code.test.txt}` the MLX pipeline's test
+texts. Stop anything else that holds GPU memory before the imatrix and perplexity steps.

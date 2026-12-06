@@ -562,3 +562,79 @@ many-small-sequential-matmuls decode pattern that `Q8_0` struggles
 with on this GPU. Published `Q8_0` only; the F16 upload was removed
 after this result rather than kept as a redundant "safer" option that
 turned out not to be safer, just bigger.
+
+# Qwen4-35B-A3B (qwen4_moe, 2026-12-06)
+
+Qwen's 35B MoE (256 routed experts, 8 active, ~3B per token) with hyper-connections (4 streams
+of 2048), a per-layer n-gram embedding (PLE, in layer 1, 41 GB of tables in bf16), sparse
+(QSA-indexed) full attention every 4th layer, Gated DeltaNet in the rest, a vision encoder
+and an MTP layer. bf16 is 114 GB: experts 64.4 GB, n-gram tables 41.0 GB, everything else 8 GB.
+No audio tower.
+
+## MLX (GPTQ JANG 8/6/6/4, `VARIANT=qwen4-35b`)
+
+| | Size | PPL text | vs bf16 | PPL code | vs bf16 |
+|---|---|---|---|---|---|
+| bf16 (HF transformers 5.26, offloaded) | 114 GB | 9.036 | — | 2.408 | — |
+| GPTQ JANG 8/6/6/4, tables 4-bit RTN | 33.4 GB | 9.130 | +1.0 % | 2.450 | +1.8 % |
+
+Recipe keys: attn (q/k/v/o + `self_attn.indexer.index_qk_proj`) 8, linear 6, shared 6, ple
+(`ple.key_proj`, `ple.value_proj`) 8, experts 4. Hyper-connection mixers stay bf16
+(`hyper_connection` in the default keep-float list); the n-gram tables are lookups, RTN at
+`--table-bits 4`. 17.7 % of the packed words would differ under MLX's re-quantization (exact
+codes written). Calibration 128 x 512 tokens: each layer reached 249-256 of 256 experts,
+median ~1000-1900 rows per expert, min 1 (an expert with almost no rows gets close to RTN).
+~50 s a layer on the A100, 34 min for 40 layers.
+
+What the port needed (all in the scripts, not special cases):
+- Per-chunk layer inputs: the PLE reads each chunk's token ids (`ple_input_ids` kwarg), and the
+  first layer's input is the embeddings repeated over the hc streams, so `_Catch` now records
+  the first hidden state and kwargs per chunk instead of assuming `embed_tokens(ids)`.
+- The router may mark a slot unused with index `num_experts`; those are skipped.
+- MLX paths: decoder layers at `model.layers.N` (Qwen3.5: `language_model.model.layers.N`),
+  found in the converted tree, not hardcoded.
+- Pod deps: `tiktoken` (Qwen4's tokenizer ships as a tiktoken file); `USE_HUB_KERNELS=NO`
+  (transformers 5.26 otherwise fetches `kernels-community/activation` and refuses it without a
+  trust decision); `hf_reference.py` lets an offloaded `lm_head` (weight on `meta`) move its
+  own input.
+- Qwen ships the chat format as Python (`encoding_qwen4.py`), no Jinja template:
+  `templates/qwen4-chat_template.jinja` is the one llama.cpp's converter embeds (the same text
+  as mlx-community's `chat_template.jinja`), copied into the MLX build.
+- The MTP layer is left out of the MLX build: the fork's qwen4_exp drops `mtp.*`.
+
+### Vision: an 8-bit patch embedding broke the fork's tower
+
+8-bit vision tower like Ornith: features at cosine **0.53** against HF; the same tower in
+bf16 (sanitized from the snapshot) 0.994. Cause: `VisionModel.__call__` cast the pixels to
+`patch_embed.proj.weight.dtype`, uint32 once quantized. Fix here: `patch_embed.proj` stays bf16
+(with `pos_embed`), the rest 8-bit: cosine **0.992**, correct image answer. Fixed in the fork
+too (ipsupport-llc/mlx-lm#70, bcb039c: cast to the bias dtype).
+
+### Pod sizing
+
+114 GB bf16 must fit CPU memory: the first A100 SXM pod had 117 GB RAM (deleted); US-MD-1 gave
+250 GB. Volume 600 GB (snapshot 114, GPTQ layers ~110, assembled checkpoint 114, MLX 33).
+HF reference with `device_map=auto` (76 GiB GPU, rest CPU): ~8 min for both perplexities and
+the vision features.
+
+## GGUF (`poc/qwen4_gguf_pipeline.sh`, on the DGX Spark)
+
+Run inside `ghcr.io/ggml-org/llama.cpp:full-cuda` (b13024; needs `transformers>=5.26` and
+`tiktoken` installed for the converter, and `USER`/`LOGNAME` set when the container runs as a
+uid without a passwd entry). imatrix on a Q8_0 (bf16 needs ~73 GB resident), 400 x 512 tokens of
+calibration_datav3 + site-packages Python.
+
+| | Size | PPL text | vs Q8_0 | PPL code | vs Q8_0 |
+|---|---|---|---|---|---|
+| Q8_0 | 59.1 GB | 6.446 | — | 2.367 | — |
+| jang (experts gate/up Q4_K, down Q5_K) | 34.3 GB | 6.439 | ±0 % | 2.425 | +2.5 % |
+| small (gate/up IQ3_S, down Q4_K) | 30.1 GB | 6.693 | +3.8 % | 2.481 | +4.8 % |
+
+`llama-perplexity` numbers (40 x 512, first chunks) are not comparable with the MLX check's
+(spread chunks, HF reference). Common types: `attn_` Q8_0 (this also catches the linear
+attention's fused `attn_qkv_gate`), `ssm_out` and shexp Q6_K, `hc_`, `ssm_beta_alpha`,
+`ple_conv1d` bf16, `ple_` Q8_0, tables IQ4_NL (11.5 GB); the QSA indexer stays bf16.
+
+Speed on the GB10 with the MTP sidecar (Q8_0): 77 tok/s (jang), 79 (small), ~63 % of drafts
+accepted, on llama.cpp built for sm_121. The same jang on the prebuilt ghcr full-cuda image:
+14 tok/s. Code, a tool call and an image question checked through llama-server.
