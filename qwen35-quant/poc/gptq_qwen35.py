@@ -304,20 +304,41 @@ def mtp_tensors(src: Path) -> dict[str, torch.Tensor]:
     return out
 
 
+def is_qwen4_head(weights: dict[str, torch.Tensor]) -> bool:
+    """Qwen4's head: fc_embedding + fc_hidden over the hyper-connection streams."""
+    return "mtp.fc_embedding.weight" in weights
+
+
 def build_mtp(lm, weights: dict[str, torch.Tensor]) -> tuple[torch.nn.Module, int]:
     """The MTP head from its tensors, made of the text model's own classes:
     fc over [embedding, hidden] (each normed), then decoder layers like the
     backbone's full-attention ones, then a norm. Per-expert tensors are
     fused into the experts module's [E, 2I, H] / [E, H, I] layout.
+    Qwen4: the hidden state is the backbone's hc streams before its mixer,
+    normed as one vector; fc_hidden maps each stream, fc_embedding adds the
+    token; the head merges the streams with its own mixer (llama.cpp's
+    qwen4exp graph_mtp).
     Returns the head and the index of the backbone layer its layers copy."""
     cfg = lm.config
     full = cfg.layer_types.index("full_attention")
     n = 1 + max(int(k.split(".")[2]) for k in weights if k.startswith("mtp.layers."))
-    norm = lambda: type(lm.norm)(cfg.hidden_size, eps=cfg.rms_norm_eps)  # noqa: E731
     head = torch.nn.Module()
-    head.pre_fc_norm_embedding, head.pre_fc_norm_hidden, head.norm = norm(), norm(), norm()
-    head.fc = torch.nn.Linear(2 * cfg.hidden_size, cfg.hidden_size, bias=False)
-    head.layers = torch.nn.ModuleList([type(lm.layers[full])(cfg, full) for _ in range(n)])
+    if is_qwen4_head(weights):
+        norm_cls = type(lm.hyper_connection_mixer.hc_norm)
+        d, eps = cfg.hidden_size, cfg.rms_norm_eps
+        head.pre_fc_norm_hidden = norm_cls(cfg.hc_count * d, eps=eps)
+        head.pre_fc_norm_embedding = norm_cls(d, eps=eps)
+        head.fc_embedding = torch.nn.Linear(d, d, bias=False)
+        head.fc_hidden = torch.nn.Linear(d, d, bias=False)
+        if full + 1 in (getattr(cfg, "ple_layer_ids", None) or []):
+            raise SystemExit(f"layer {full} has a PLE layer: the MTP layer has none")
+        head.layers = torch.nn.ModuleList([type(lm.layers[full])(cfg, full) for _ in range(n)])
+        head.hyper_connection_mixer = type(lm.hyper_connection_mixer)(cfg, use_combine=False)
+    else:
+        norm = lambda: type(lm.norm)(cfg.hidden_size, eps=cfg.rms_norm_eps)  # noqa: E731
+        head.pre_fc_norm_embedding, head.pre_fc_norm_hidden, head.norm = norm(), norm(), norm()
+        head.fc = torch.nn.Linear(2 * cfg.hidden_size, cfg.hidden_size, bias=False)
+        head.layers = torch.nn.ModuleList([type(lm.layers[full])(cfg, full) for _ in range(n)])
     state, experts = {}, {}
     for k, v in weights.items():
         m = re.match(r"mtp\.layers\.(\d+)\.mlp\.experts\.(\d+)\.(gate|up|down)_proj\.weight$", k)
@@ -349,11 +370,64 @@ def split_experts(out: dict[str, torch.Tensor], layer: str) -> dict[str, torch.T
     return res
 
 
+def gptq_linear(name: str, linear: torch.nn.Linear, x: torch.Tensor, bits: int, args) -> dict[str, torch.Tensor]:
+    """GPTQ of one Linear on its input rows; sets the layer to the result."""
+    res = gptq_nbit(linear.weight.data.float(), x, bits=bits, group_size=args.group_size,
+                    percdamp=args.percdamp, device=DEVICE, scheme="affine")
+    linear.weight.data.copy_(res["W_hat"].to(linear.weight.dtype).to(linear.weight.device))
+    return {f"{name}.weight": res["W_hat"].to(torch.bfloat16).cpu(),
+            f"{name}.weight.gptq_scales": res["scale"].float().cpu(),
+            f"{name}.weight.gptq_biases": res["bias"].float().cpu(),
+            f"{name}.weight.gptq_codes": codes(res["W_hat"], res["scale"], res["bias"], args.group_size, bits).cpu()}
+
+
+def qwen4_mtp_inputs(lm, head, hidden, chunks, recipe, args) -> tuple[list[torch.Tensor], dict]:
+    """Qwen4: GPTQ of fc_hidden (on each normed stream at t) and fc_embedding
+    (on the normed token at t+1); the head layer's inputs from the results."""
+    hc, d = lm.config.hc_count, lm.config.hidden_size
+    lm.embed_tokens.to(DEVICE)
+    head.to(DEVICE)
+    with torch.no_grad():
+        hs = [head.pre_fc_norm_hidden(h[:, :-1].to(DEVICE)).unflatten(-1, (hc, d)) for h in hidden]
+        es = [head.pre_fc_norm_embedding(lm.embed_tokens(c[:, 1:].to(DEVICE))) for c in chunks]
+    lm.embed_tokens.cpu()
+    bits = bits_for("mtp_fc", recipe)
+    out = gptq_linear("mtp.fc_hidden", head.fc_hidden, torch.cat([h.reshape(-1, d) for h in hs]), bits, args)
+    out.update(gptq_linear("mtp.fc_embedding", head.fc_embedding, torch.cat([e.reshape(-1, d) for e in es]),
+                           bits, args))
+    with torch.no_grad():
+        xs = [(head.fc_hidden(h) + head.fc_embedding(e).unsqueeze(-2)).flatten(-2) for h, e in zip(hs, es)]
+    return xs, out
+
+
 def calibrate_mtp(lm, head, full: int, hidden: list[torch.Tensor], chunks: list[torch.Tensor], recipe: dict,
                   floats, args) -> dict[str, torch.Tensor]:
     """GPTQ of the MTP head on what it reads at inference: the backbone's
     final (normed) hidden state at t, from the calibrated layers, and the
-    embedding of token t+1."""
+    embedding of token t+1 (Qwen4: the hc streams before the mixer)."""
+    qwen4 = hasattr(head, "fc_hidden")
+    if qwen4:
+        xs, out = qwen4_mtp_inputs(lm, head, hidden, chunks, recipe, args)
+    else:
+        xs, out = qwen35_mtp_inputs(lm, head, hidden, chunks, recipe, args)
+    # The pairs are one token shorter than the chunks: their masks and rope.
+    kwargs = [layer_kwargs(lm, c[:, :-1])[full] for c in chunks]
+    for i, layer in enumerate(head.layers):
+        lo = calibrate_layer(layer, xs, kwargs, recipe, floats, args, prefix="mtp_")
+        with torch.no_grad():
+            xs = [layer(x, **kw) for x, kw in zip(xs, kwargs, strict=True)]
+        # Qwen4's checkpoint keeps the experts fused, as calibrated.
+        if "mlp.experts.gate_up_proj" in lo and not qwen4:
+            out.update(split_experts(lo, f"mtp.layers.{i}"))
+        out.update({f"mtp.layers.{i}.{k}": v for k, v in lo.items()})
+        print(f"MTP layer {i} ({sum(1 for k in lo if '.gptq_' not in k)} tensors)", flush=True)
+    head.cpu()
+    return out
+
+
+def qwen35_mtp_inputs(lm, head, hidden, chunks, recipe, args) -> tuple[list[torch.Tensor], dict]:
+    """Qwen3.5: GPTQ of fc on [normed embedding at t+1, normed final hidden
+    state at t]; the head layer's inputs from the result."""
     for m in (lm.norm, lm.embed_tokens, head):
         m.to(DEVICE)
     with torch.no_grad():
@@ -361,29 +435,40 @@ def calibrate_mtp(lm, head, full: int, hidden: list[torch.Tensor], chunks: list[
                          head.pre_fc_norm_hidden(lm.norm(h)[:, :-1])], dim=-1) for h, c in zip(hidden, chunks)]
     lm.norm.cpu()
     lm.embed_tokens.cpu()
-    out: dict[str, torch.Tensor] = {}
     bits = bits_for("mtp_fc", recipe)
-    res = gptq_nbit(head.fc.weight.data.float(), torch.cat([x.reshape(-1, x.shape[-1]) for x in xs]), bits=bits,
-                    group_size=args.group_size, percdamp=args.percdamp, device=DEVICE, scheme="affine")
-    head.fc.weight.data.copy_(res["W_hat"].to(head.fc.weight.dtype).to(DEVICE))
-    out["mtp.fc.weight"] = res["W_hat"].to(torch.bfloat16).cpu()
-    out["mtp.fc.weight.gptq_scales"] = res["scale"].float().cpu()
-    out["mtp.fc.weight.gptq_biases"] = res["bias"].float().cpu()
-    out["mtp.fc.weight.gptq_codes"] = codes(res["W_hat"], res["scale"], res["bias"], args.group_size, bits).cpu()
+    out = gptq_linear("mtp.fc", head.fc, torch.cat([x.reshape(-1, x.shape[-1]) for x in xs]), bits, args)
     with torch.no_grad():
         xs = [head.fc(x) for x in xs]
-    # The pairs are one token shorter than the chunks: their masks and rope.
-    kwargs = [layer_kwargs(lm, c[:, :-1])[full] for c in chunks]
-    for i, layer in enumerate(head.layers):
-        lo = calibrate_layer(layer, xs, kwargs, recipe, floats, args, prefix="mtp_")
-        with torch.no_grad():
-            xs = [layer(x, **kw) for x, kw in zip(xs, kwargs, strict=True)]
-        if "mlp.experts.gate_up_proj" in lo:
-            out.update(split_experts(lo, f"mtp.layers.{i}"))
-        out.update({f"mtp.layers.{i}.{k}": v for k, v in lo.items()})
-        print(f"MTP layer {i} ({sum(1 for k in lo if '.gptq_' not in k)} tensors)", flush=True)
-    head.cpu()
-    return out
+    return xs, out
+
+
+def head_only(args, recipe: dict, floats) -> None:
+    """The MTP head on given backbone outputs: the layers' kwargs need only the
+    text model up to the first full-attention layer, which is all it loads."""
+    from transformers import AutoConfig
+
+    mtp = mtp_tensors(Path(args.model))
+    if not mtp or bits_for("mtp_fc", recipe) is None:
+        raise SystemExit("--head-only needs mtp.* tensors in the checkpoint and mtp bits in the recipe")
+    config = AutoConfig.from_pretrained(args.model)
+    text = getattr(config, "text_config", config)
+    full = text.layer_types.index("full_attention")
+    text.num_hidden_layers = full + 1
+    text.layer_types = text.layer_types[: full + 1]
+    model = AutoModelForImageTextToText.from_pretrained(args.model, config=config, dtype=torch.bfloat16).eval()
+    lm = model.model.language_model
+    hidden = torch.load(Path(args.head_only) / "hidden.pt")
+    chunks = torch.load(Path(args.head_only) / "chunks.pt")
+    print(f"MTP head on {len(chunks)} chunks x {chunks[0].shape[1]} tokens, hidden {tuple(hidden[0].shape)}", flush=True)
+    head, full = build_mtp(lm, mtp)
+    out = calibrate_mtp(lm, head, full, hidden, chunks, recipe, floats, args)
+    work = Path(args.work)
+    (work / "layers").mkdir(parents=True, exist_ok=True)
+    made_with = json.dumps({"recipe": args.recipe, "group_size": args.group_size, "head_only": args.head_only},
+                           sort_keys=True)
+    save_file({k: v.contiguous() for k, v in out.items()}, work / "layers" / "mtp.safetensors",
+              metadata={"made_with": made_with})
+    print(f"MTP head calibrated ({args.recipe})\nGPTQ_DONE", flush=True)
 
 
 def main() -> None:
@@ -400,6 +485,10 @@ def main() -> None:
     ap.add_argument("--expert-batch", type=int, default=32)
     ap.add_argument("--max-rows-per-expert", type=int, default=4096)
     ap.add_argument("--device", default="cuda", help="cpu: a dry run on a tiny model")
+    ap.add_argument("--head-only", help="dir with hidden.pt and chunks.pt (the calibrated backbone's final "
+                    "hidden states and their chunks, e.g. from qwen4_mtp_head.py hidden): calibrate only the "
+                    "MTP head into <work>/layers/mtp.safetensors; the layers up to the first full-attention "
+                    "one are loaded")
     args = ap.parse_args()
     global DEVICE
     DEVICE = args.device
@@ -408,6 +497,9 @@ def main() -> None:
     work = Path(args.work)
     (work / "layers").mkdir(parents=True, exist_ok=True)
 
+    if args.head_only:
+        head_only(args, recipe, floats)
+        return
     tok = AutoTokenizer.from_pretrained(args.model)
     model = AutoModelForImageTextToText.from_pretrained(args.model, dtype=torch.bfloat16).eval()  # CPU memory
     lm = model.model.language_model
