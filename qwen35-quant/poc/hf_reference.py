@@ -65,7 +65,10 @@ def perplexity(model, ids: torch.Tensor, chunks: int, n: int) -> float:
             if chunk.shape[1] < n:
                 break
             hidden = lm(input_ids=chunk, use_cache=False).last_hidden_state
-            logits = head(hidden.to(head.weight.device)).float()
+            # An offloaded head's weight sits on "meta": its accelerate hook moves the input.
+            if head.weight.device.type != "meta":
+                hidden = hidden.to(head.weight.device)
+            logits = head(hidden).float()
             nll += torch.nn.functional.cross_entropy(logits[0, :-1], chunk[0, 1:].to(logits.device), reduction="sum").item()
             count += n - 1
     return math.exp(nll / count)
