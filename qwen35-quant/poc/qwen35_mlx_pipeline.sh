@@ -68,12 +68,11 @@ case "$VARIANT" in
   qwen4-35b)
     # Qwen4 MoE: hyper-connections and the n-gram tables outside GPTQ (bf16 / TABLE_BITS);
     # the QSA indexer with attn, the PLE projections as ple. No MTP: the fork's
-    # qwen4_exp drops mtp.*. The vision tower stays bf16, as the fork expects.
+    # qwen4_exp drops mtp.*. The vision tower 8-bit as for Ornith (position embedding bf16).
     MODEL_ID="${MODEL_ID:-Qwen/Qwen4-35B-A3B}"
     RECIPE="${RECIPE:-attn=8,linear=6,shared=6,ple=8,experts=4}"
     HF_REPO="${HF_REPO:-roman220220/Qwen4-35B-A3B-gptq-mlx-jang}"
     MTP_DEFAULT=""
-    VISION_BITS_DEFAULT=0
     TRANSFORMERS_SPEC_DEFAULT="transformers>=5.26"   # first release with qwen4_moe
     MAX_PPL_RATIO="${MAX_PPL_RATIO:-1.15}"
     ;;
