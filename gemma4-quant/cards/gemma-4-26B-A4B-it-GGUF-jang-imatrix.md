@@ -19,14 +19,17 @@ tags:
 
 # Gemma 4 26B-A4B (MoE) — GGUF, imatrix + JANG-mixed, text + vision
 
-> ### ▶ GGUF build for ollama / llama.cpp
-> This is the **GGUF** build (ollama / llama.cpp). If you use
-> [LLMTray](https://www.ipsupport.us/llmtray/) — IPSupport's local AI app for Apple Silicon, which runs
-> MLX — use the MLX sibling
-> [roman220220/gemma-4-26B-A4B-it-gptq-mlx-jang](https://huggingface.co/roman220220/gemma-4-26B-A4B-it-gptq-mlx-jang) instead.
+> ### ▶ Run it locally in [LLMTray for Windows](https://github.com/ipsupport-llc/llmtray-windows)
+> **LLMTray — Local AI Runtime for Windows.** Run local models. Serve an
+> OpenAI-compatible API. Connect your coding agents and apps. Free, built on
+> llama.cpp, runs this GGUF as is (x64 and ARM64); nothing leaves your PC.
+> On a Mac, use the MLX sibling
+> [roman220220/gemma-4-26B-A4B-it-gptq-mlx-jang](https://huggingface.co/roman220220/gemma-4-26B-A4B-it-gptq-mlx-jang)
+> in [LLMTray for macOS](https://www.ipsupport.us/llmtray/) instead. Also works with ollama and llama.cpp.
 >
-> [![Download LLMTray](https://img.shields.io/badge/Download-LLMTray%20for%20Mac-2f7d4f?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/ipsupport-llc/llmtray/releases/latest/download/LLMTray-Full.dmg)
-> [![GitHub stars](https://img.shields.io/github/stars/ipsupport-llc/llmtray?style=for-the-badge&logo=github)](https://github.com/ipsupport-llc/llmtray)
+> [![Get LLMTray from the Microsoft Store](https://img.shields.io/badge/Microsoft_Store-Get_LLMTray-0078D4?style=for-the-badge&logo=windows&logoColor=white)](https://apps.microsoft.com/detail/9NPT1456KS29)
+> [![Download LLMTray for Windows](https://img.shields.io/badge/Download-LLMTray%20for%20Windows-0078D4?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/ipsupport-llc/llmtray-windows/releases/latest/download/LLMTray-x64-setup.exe)
+> [![Download LLMTray for Mac](https://img.shields.io/badge/Download-LLMTray%20for%20Mac-2f7d4f?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/ipsupport-llc/llmtray/releases/latest/download/LLMTray-Full.dmg)
 
 
 A GGUF quantization of
