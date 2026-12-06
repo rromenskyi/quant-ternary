@@ -308,5 +308,19 @@
   "framework": "other",
   "variation": "mlx-6bit",
   "license": "MIT"
+ },
+ {
+  "hf": "roman220220/Qwen4-35B-A3B-GGUF-jang-imatrix",
+  "model": "qwen4-35b-a3b-ipsupport",
+  "framework": "gguf",
+  "variation": "jang-imatrix",
+  "license": "Apache 2.0"
+ },
+ {
+  "hf": "roman220220/Qwen4-35B-A3B-gptq-mlx-jang",
+  "model": "qwen4-35b-a3b-ipsupport",
+  "framework": "other",
+  "variation": "mlx-gptq-jang",
+  "license": "Apache 2.0"
  }
 ]

@@ -96,9 +96,13 @@ def main() -> None:
 
         # 1. Vision tower vs HF.
         image = Image.open(ref / "ref_image.png")
-        pv, grid = inputs._patches(image)
-        dtype = model.vision_tower.patch_embed.proj.weight.dtype
-        feats, _ = model.vision_tower(mx.array(pv).astype(dtype), mx.array([grid], dtype=mx.int32))
+        if hasattr(inputs, "_patches"):  # Qwen3.5: patches + grid in, (features, deepstack) out
+            pv, grid = inputs._patches(image)
+            dtype = model.vision_tower.patch_embed.proj.weight.dtype
+            feats, _ = model.vision_tower(mx.array(pv).astype(dtype), mx.array([grid], dtype=mx.int32))
+        else:  # Qwen4: the processor's (C, H, W) image in, one row per merged patch out
+            pixels, _ = inputs.processor.preprocess_image(np.asarray(image.convert("RGB")))
+            feats = model.model.vision_tower(mx.array(pixels))
         mine = np.array(feats.astype(mx.float32))
         hf = np.load(ref / "ref_vision_feats.npy")
         cos = (mine * hf).sum(-1) / (np.linalg.norm(mine, axis=-1) * np.linalg.norm(hf, axis=-1) + 1e-9)
@@ -111,14 +115,19 @@ def main() -> None:
                                                  {"type": "text", "text": "Short."}]}]
         prompt = tok.apply_chat_template(messages, add_generation_prompt=True)
         ids, embeds, _ = inputs.build(list(prompt), [blob])
-        model.set_media_positions(inputs.media_positions)
+        # Qwen3.5 takes the image positions here; Qwen4's build() already set them.
+        if hasattr(model, "set_media_positions"):
+            model.set_media_positions(inputs.media_positions)
         answer, t0 = "", time.time()
         try:
             for r in stream_generate(model, tok, mx.array(ids), max_tokens=200, sampler=make_sampler(0.0),
                                      input_embeddings=embeds):
                 answer += r.text
         finally:
-            model.set_media_positions(None)
+            if hasattr(model, "set_media_positions"):
+                model.set_media_positions(None)
+            elif hasattr(model, "clear_image_prompt"):
+                model.clear_image_prompt()
         print(f"image answer ({time.time() - t0:.1f}s): {answer!r}")
         result["image_answer"] = answer
 

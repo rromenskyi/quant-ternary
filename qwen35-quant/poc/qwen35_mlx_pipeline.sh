@@ -28,13 +28,15 @@ VARIANT="${VARIANT:-ornith-35b}"
 GROUP_SIZE="${GROUP_SIZE:-64}"
 EMBED_BITS="${EMBED_BITS:-8}"
 HEAD_BITS="${HEAD_BITS:-8}"
-VISION_BITS="${VISION_BITS:-8}"
+VISION_BITS_DEFAULT=8
+TABLE_BITS="${TABLE_BITS:-4}"   # Qwen4's n-gram embedding tables (PLE): RTN, a lookup
 CALIB_CHUNKS="${CALIB_CHUNKS:-128}"
 # The MTP head's bits, joined to RECIPE ("mtp=4", or per component:
 # mtp_fc, mtp_attn, mtp_mlp / mtp_shared, mtp_experts_gate_up / _down).
 # Empty: no head. It goes to model-mtp.safetensors, a file an installed
 # model can get alone.
-MTP="${MTP-mtp=4}"
+MTP_DEFAULT="mtp=4"
+TRANSFORMERS_SPEC_DEFAULT="transformers>=5.8"
 MLX_LM_REF="${MLX_LM_REF:-main}"   # ipsupport-llc/mlx-lm ref (qwen3_5 / qwen3_5_moe vision)
 
 case "$VARIANT" in
@@ -63,8 +65,26 @@ case "$VARIANT" in
     RECIPE="${RECIPE:-attn=8,linear=6,mlp=4}"
     HF_REPO="${HF_REPO:-roman220220/FrogNano-4B-2609-gptq-mlx-jang-ipsupport-code-lora}"
     ;;
-  *) echo "VARIANT must be ornith-35b, ornith-35b-small, frognano-4b or frognano-4b-ipsupport-code (or add a preset)" >&2; exit 2 ;;
+  qwen4-35b)
+    # Qwen4 MoE: hyper-connections and the n-gram tables outside GPTQ (bf16 / TABLE_BITS);
+    # the QSA indexer with attn, the PLE projections as ple. The vision tower 8-bit as for
+    # Ornith (position embedding bf16). The MTP head isn't a pipeline step here (convert_mlx.py
+    # knows Qwen3.5's head only): qwen4_mtp_head.py adds it to the built model (RUNBOOK §9).
+    MODEL_ID="${MODEL_ID:-Qwen/Qwen4-35B-A3B}"
+    RECIPE="${RECIPE:-attn=8,linear=6,shared=6,ple=8,experts=4}"
+    HF_REPO="${HF_REPO:-roman220220/Qwen4-35B-A3B-gptq-mlx-jang}"
+    MTP_DEFAULT=""
+    TRANSFORMERS_SPEC_DEFAULT="transformers>=5.26"   # first release with qwen4_moe
+    # Qwen ships the chat format as Python (encoding_qwen4.py); this is the Jinja version
+    # llama.cpp's converter embeds (the same text mlx-community ships).
+    CHAT_TEMPLATE="${CHAT_TEMPLATE:-$HERE/templates/qwen4-chat_template.jinja}"
+    MAX_PPL_RATIO="${MAX_PPL_RATIO:-1.15}"
+    ;;
+  *) echo "VARIANT must be ornith-35b, ornith-35b-small, frognano-4b, frognano-4b-ipsupport-code or qwen4-35b (or add a preset)" >&2; exit 2 ;;
 esac
+MTP="${MTP-$MTP_DEFAULT}"
+VISION_BITS="${VISION_BITS:-$VISION_BITS_DEFAULT}"
+TRANSFORMERS_SPEC="${TRANSFORMERS_SPEC:-$TRANSFORMERS_SPEC_DEFAULT}"
 NAME="${HF_REPO#*/}"
 CARD="${CARD:-$HERE/../cards/$NAME.md}"
 DATA="$WORK/data"
@@ -78,6 +98,9 @@ GPTQ="$WORK/gptq-$VARIANT"
 ONGRID="$WORK/ongrid-$VARIANT"
 OUT_DIR="${OUT_DIR:-$WORK/$NAME}"
 export HF_HOME="${HF_HOME:-$WORK/hf}"
+# transformers >= 5.26 pulls activation kernels from the Hub (kernels-community/*) and refuses
+# them without a trust decision; the plain torch layers are what the reference should use anyway.
+export USE_HUB_KERNELS="${USE_HUB_KERNELS:-NO}"
 
 pipeline_init qwen35 "VARIANT=$VARIANT MODEL_ID=$MODEL_ID RECIPE=$RECIPE OUT_DIR=$OUT_DIR"
 
@@ -90,14 +113,14 @@ mlx_env () { if [ -n "$TORCH_NCCL" ]; then env LD_PRELOAD="$TORCH_NCCL" "$@"; el
 # --- setup -------------------------------------------------------------------
 if [ "${SETUP:-0}" = 1 ]; then
   run_step setup "pip deps" bash -c "
-    pip install --quiet 'transformers>=5.8' accelerate safetensors huggingface_hub hf_transfer pillow numpy pandas pyarrow &&
+    pip install --quiet '$TRANSFORMERS_SPEC' accelerate safetensors huggingface_hub hf_transfer pillow numpy pandas pyarrow &&
     { python3 -c 'import torchvision' 2>/dev/null || pip install --quiet --no-deps \
         \"torchvision==\$(python3 -c 'import torch; m=int(torch.__version__.split(\".\")[1]); print(f\"0.{m + 15}.*\")')\" \
         --index-url https://download.pytorch.org/whl/cu128; python3 -c 'import torchvision' 2>/dev/null \
         || { pip uninstall -y -q torchvision; echo 'no torchvision: numpy image preprocessing'; }; } &&
     pip install --quiet --upgrade 'mlx[cuda]' &&
     pip install --quiet --force-reinstall --no-deps 'git+https://github.com/ipsupport-llc/mlx-lm.git@$MLX_LM_REF' &&
-    pip install --quiet jinja2 protobuf sentencepiece"
+    pip install --quiet jinja2 protobuf sentencepiece tiktoken"
 else
   skip_step setup "SETUP!=1"
 fi
@@ -197,7 +220,7 @@ else
   rm -rf "$OUT_DIR"
   run_step convert "MLX at the recipe's bits" \
     mlx_env python3 "$HERE/convert_mlx.py" --hf "$ONGRID" --out "$OUT_DIR" --gptq-work "$GPTQ" \
-      --embed-bits "$EMBED_BITS" --head-bits "$HEAD_BITS" --vision-bits "$VISION_BITS"
+      --embed-bits "$EMBED_BITS" --head-bits "$HEAD_BITS" --vision-bits "$VISION_BITS" --table-bits "$TABLE_BITS" ${CHAT_TEMPLATE:+--chat-template "$CHAT_TEMPLATE"}
 fi
 
 # --- check ---------------------------------------------------------------------

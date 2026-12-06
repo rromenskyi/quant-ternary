@@ -43,6 +43,9 @@ MLX_COMPONENTS = {
     "mlp.shared_expert.gate_proj": "shared", "mlp.shared_expert.up_proj": "shared", "mlp.shared_expert.down_proj": "shared",
     "mlp.switch_mlp.gate_proj": "experts_gate_up", "mlp.switch_mlp.up_proj": "experts_gate_up",
     "mlp.switch_mlp.down_proj": "experts_down",
+    # Qwen4: the QSA indexer, the per-layer embedding's projections.
+    "self_attn.indexer.index_qk_proj": "attn",
+    "ple.key_proj": "ple", "ple.value_proj": "ple",
 }
 
 
@@ -103,7 +106,7 @@ def gptq_tensors(work: Path, recipe: dict) -> dict[str, tuple]:
             mod = key.split(".layers.", 1)[1].split(".", 1)[1]  # "<module>.weight" or "mlp.experts.gate_up_proj"
             mod = mod[: -len(".weight")] if mod.endswith(".weight") else mod
             bits = bits_for(bits_of[mod], recipe["recipe"])
-            prefix = "language_model.model.layers." + key.split(".layers.", 1)[1].split(".", 1)[0]
+            prefix = "{layers}" + key.split(".layers.", 1)[1].split(".", 1)[0]
             W, S, B = t[key], t[key + ".gptq_scales"], t[key + ".gptq_biases"]
             C = t.get(key + ".gptq_codes")
             if mod == "mlp.experts.gate_up_proj":
@@ -207,6 +210,14 @@ def write_gptq_codes(out: Path, work: Path, recipe: dict, group_size: int) -> No
     for t in shards.values():
         mx.eval(t)  # loaded lazily from the files rewritten below
     where = {k: name for name, t in shards.items() for k in t}
+    # Where the decoder layers sit in the MLX tree: "language_model.model.layers."
+    # (Qwen3.5) or "model.layers." (Qwen4).
+    found = {m[1] for k in where if "vision_tower" not in k and ".mtp." not in "." + k
+             and (m := re.match(r"^(.*?layers\.)\d+\.", k))}
+    if len(found) != 1:
+        raise SystemExit(f"can't tell where the decoder layers are: {sorted(found)}")
+    layers_at = found.pop()
+    exact = {k.replace("{layers}", layers_at): v for k, v in exact.items()}
     touched = set()
     saved = rederived_off = 0
     for prefix, (W, S, B, C, bits) in exact.items():
@@ -256,6 +267,9 @@ def main() -> None:
     ap.add_argument("--embed-bits", type=int, default=8)
     ap.add_argument("--head-bits", type=int, default=8)
     ap.add_argument("--vision-bits", type=int, default=8, help="0 keeps the vision tower bf16")
+    ap.add_argument("--chat-template", help="a Jinja chat template for checkpoints that ship none (Qwen4)")
+    ap.add_argument("--table-bits", type=int, default=4,
+                    help="Qwen4's n-gram embedding tables (PLE), RTN like embed_tokens: a lookup, no GPTQ")
     ap.add_argument("--gptq-work", help="gptq_qwen35.py's --work: write its exact codes")
     ap.add_argument("--device", default="cpu", help="cpu: a bf16 checkpoint bigger than the GPU converts in RAM")
     args = ap.parse_args()
@@ -266,10 +280,14 @@ def main() -> None:
     floats = [re.compile(p) for p in recipe.get("keep_float", [])]
 
     def predicate(path: str, module) -> bool | dict:
-        if path.startswith("vision_tower"):
-            if not args.vision_bits or path.endswith("pos_embed"):
+        if "vision_tower" in path.split(".")[:2]:
+            # bf16: the position embedding (interpolated in its weight's dtype) and Qwen4's
+            # patch embedding (its tower casts the pixels to that weight's dtype: uint32 quantized).
+            if not args.vision_bits or path.endswith(("pos_embed", "patch_embed.proj")):
                 return False
             return {"group_size": gs, "bits": args.vision_bits}
+        if ".ngram_embedding." in path:
+            return {"group_size": gs, "bits": args.table_bits}
         if path.endswith("embed_tokens"):
             return {"group_size": gs, "bits": args.embed_bits}
         if path.endswith("lm_head"):
@@ -295,6 +313,15 @@ def main() -> None:
     else:
         drop_mtp(out)
     shutil.copy(hf / "quant_recipe.json", out / "quant_recipe.json")
+    # The processor's files (mlx_lm.server reads the image pixel bounds from
+    # preprocessor_config.json) and a checkpoint's own tokenizer / processor code.
+    for f in hf.iterdir():
+        if f.is_file() and not (out / f.name).exists() and (
+                f.name.endswith(("preprocessor_config.json", "processor_config.json", ".py", ".model"))
+                or f.name in ("chat_template.jinja", "chat_template.json")):
+            shutil.copyfile(f, out / f.name)
+    if args.chat_template:
+        shutil.copyfile(args.chat_template, out / "chat_template.jinja")
     print("CONVERT_DONE", flush=True)
 
 
