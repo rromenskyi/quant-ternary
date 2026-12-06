@@ -113,7 +113,8 @@ def main() -> None:
             result["preprocessing"] = "numpy"
         dev = next(model.model.visual.parameters()).device
         with torch.no_grad():
-            feats = model.model.get_image_features(inp["pixel_values"].to(dev), inp["image_grid_thw"].to(dev)).pooler_output
+            feats = model.model.get_image_features(inp["pixel_values"].to(dev), inp["image_grid_thw"].to(dev))
+        feats = getattr(feats, "pooler_output", feats)
         feats = torch.cat(list(feats)).float().cpu().numpy()
         np.save(out / "ref_vision_feats.npy", feats)
         result["vision_feats"] = list(feats.shape)

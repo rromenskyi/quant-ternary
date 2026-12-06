@@ -62,6 +62,9 @@ COMPONENTS = {
     "mlp.gate_proj": "mlp", "mlp.up_proj": "mlp", "mlp.down_proj": "mlp",
     "mlp.shared_expert.gate_proj": "shared", "mlp.shared_expert.up_proj": "shared", "mlp.shared_expert.down_proj": "shared",
     "mlp.experts.gate_up_proj": "experts_gate_up", "mlp.experts.down_proj": "experts_down",
+    # Qwen4: the QSA indexer of the full-attention layers, the per-layer embedding's projections.
+    "self_attn.indexer.index_qk_proj": "attn",
+    "ple.key_proj": "ple", "ple.value_proj": "ple",
 }
 # Per block a decoder layer may have, the projections it must show.
 EXPECTED = {
@@ -69,7 +72,9 @@ EXPECTED = {
     "linear_attn": ["linear_attn.in_proj_qkv", "linear_attn.in_proj_z", "linear_attn.out_proj"],
     "mlp.shared_expert": ["mlp.shared_expert.gate_proj", "mlp.shared_expert.up_proj", "mlp.shared_expert.down_proj"],
 }
-DEFAULT_KEEP_FLOAT = [r"linear_attn\.in_proj_[ab]$", r"mlp\.gate$", r"mlp\.shared_expert_gate$"]
+# Qwen4's hyper-connection mixers (sigmoid gates over the residual streams) stay bf16, as in
+# ggml-org's GGUF and mlx-community's MLX builds: 0.7 GB in all.
+DEFAULT_KEEP_FLOAT = [r"linear_attn\.in_proj_[ab]$", r"mlp\.gate$", r"mlp\.shared_expert_gate$", r"hyper_connection"]
 PREFIX = "model.language_model.layers"
 DEVICE = "cuda"
 
@@ -115,34 +120,43 @@ def load_chunks(sources: list[str], tok, n: int, tokens: int) -> list[torch.Tens
 
 
 class _Catch(torch.nn.Module):
-    """Stands in for a decoder layer: records the kwargs the text model
-    passes it (masks and rope differ by layer type) and changes nothing."""
+    """Stands in for a decoder layer: records the hidden state and kwargs the
+    text model passes it (masks and rope differ by layer type; Qwen4's
+    per-layer embedding also gets the chunk's token ids) and changes nothing."""
 
     def __init__(self, store: dict, index: int):
         super().__init__()
         self.store, self.index = store, index
 
     def forward(self, hidden_states, **kwargs):
-        self.store.setdefault(self.index, kwargs)
+        self.store.setdefault(self.index, (hidden_states, kwargs))
         return hidden_states
 
 
-def layer_kwargs(lm, chunk: torch.Tensor) -> dict[int, dict]:
-    """Each layer's call kwargs, from one pass with every layer swapped for
-    a _Catch (chunks are all one length, so one pass serves them all)."""
-    store: dict[int, dict] = {}
+def layer_inputs(lm, chunk: torch.Tensor) -> tuple[torch.Tensor, dict[int, dict]]:
+    """The first layer's hidden state and each layer's call kwargs for one
+    chunk, from a pass with every layer swapped for a _Catch. The first
+    hidden state is whatever the text model feeds its layers: the token
+    embeddings, or (Qwen4) those repeated over the hyper-connection streams."""
+    store: dict[int, tuple] = {}
     real = lm.layers
     lm.layers = torch.nn.ModuleList([_Catch(store, i) for i in range(len(real))])
-    for m in (lm.embed_tokens, lm.rotary_emb, lm.norm):
+    outside = [m for name, m in lm.named_children() if name != "layers"]
+    for m in outside:
         m.to(DEVICE)
     try:
         with torch.no_grad():
             lm(input_ids=chunk.to(DEVICE), use_cache=False)
     finally:
         lm.layers = real
-        for m in (lm.embed_tokens, lm.rotary_emb, lm.norm):
+        for m in outside:
             m.cpu()
-    return store
+    return store[0][0], {i: kw for i, (_, kw) in store.items()}
+
+
+def layer_kwargs(lm, chunk: torch.Tensor) -> dict[int, dict]:
+    """Each layer's call kwargs for one chunk."""
+    return layer_inputs(lm, chunk)[1]
 
 
 def keep_float(name: str, patterns: list[re.Pattern]) -> bool:
@@ -214,10 +228,11 @@ def calibrate_experts(experts, rows: dict[int, torch.Tensor], recipe: dict[str, 
             "mlp.experts.down_proj.gptq_codes": dn_c}
 
 
-def calibrate_layer(layer, hidden: list[torch.Tensor], kwargs: dict, recipe: dict, floats, args,
+def calibrate_layer(layer, hidden: list[torch.Tensor], kwargs: list[dict], recipe: dict, floats, args,
                     prefix: str = "") -> dict[str, torch.Tensor]:
-    """GPTQ of one decoder layer on its inputs `hidden`; the recipe key of a
-    component is `prefix` + its name (the MTP head's: "mtp_attn", ...)."""
+    """GPTQ of one decoder layer on its inputs `hidden` (with each chunk's
+    call kwargs); the recipe key of a component is `prefix` + its name (the
+    MTP head's: "mtp_attn", ...)."""
     targets = {n: m for n, m in layer.named_modules()
                if n in COMPONENTS and isinstance(m, torch.nn.Linear) and not keep_float(n, floats)}
     # A renamed module would otherwise stay bf16 without a word: every block
@@ -242,8 +257,8 @@ def calibrate_layer(layer, hidden: list[torch.Tensor], kwargs: dict, recipe: dic
         hooks.append(experts.register_forward_pre_hook(lambda _m, a: seen.append((a[0].detach(), a[1].detach()))))
     t0 = time.time()
     with torch.no_grad():
-        for h in hidden:
-            layer(h, **kwargs)
+        for h, kw in zip(hidden, kwargs, strict=True):
+            layer(h, **kw)
     for h in hooks:
         h.remove()
     rows: dict[int, torch.Tensor] = {}
@@ -251,7 +266,8 @@ def calibrate_layer(layer, hidden: list[torch.Tensor], kwargs: dict, recipe: dic
         x, top = torch.cat([a for a, _ in seen]), torch.cat([b for _, b in seen])
         seen.clear()
         for e in torch.unique(top).tolist():
-            rows[e] = x[(top == e).any(dim=-1)][: args.max_rows_per_expert]
+            if 0 <= e < experts.num_experts:  # Qwen4's router may mark a slot unused (index num_experts)
+                rows[e] = x[(top == e).any(dim=-1)][: args.max_rows_per_expert]
         del x, top
     t1 = time.time()
 
@@ -269,8 +285,11 @@ def calibrate_layer(layer, hidden: list[torch.Tensor], kwargs: dict, recipe: dic
     t2 = time.time()
     if rows:
         out.update(calibrate_experts(experts, rows, recipe, args, prefix))
+    counts = sorted(r.shape[0] for r in rows.values())
+    cover = f", rows per expert min {counts[0]} median {counts[len(counts) // 2]}" if counts else ""
+    total = getattr(experts, "num_experts", len(rows)) if rows else 0
     print(f"  capture {t1 - t0:.0f}s, linears {t2 - t1:.0f}s, experts {time.time() - t2:.0f}s "
-          f"({len(rows)} experts hit)", flush=True)
+          f"({len(rows)}/{total} experts hit{cover})", flush=True)
     return out
 
 
@@ -354,11 +373,11 @@ def calibrate_mtp(lm, head, full: int, hidden: list[torch.Tensor], chunks: list[
     with torch.no_grad():
         xs = [head.fc(x) for x in xs]
     # The pairs are one token shorter than the chunks: their masks and rope.
-    kwargs = layer_kwargs(lm, chunks[0][:, :-1])[full]
+    kwargs = [layer_kwargs(lm, c[:, :-1])[full] for c in chunks]
     for i, layer in enumerate(head.layers):
         lo = calibrate_layer(layer, xs, kwargs, recipe, floats, args, prefix="mtp_")
         with torch.no_grad():
-            xs = [layer(x, **kwargs) for x in xs]
+            xs = [layer(x, **kw) for x, kw in zip(xs, kwargs, strict=True)]
         if "mlp.experts.gate_up_proj" in lo:
             out.update(split_experts(lo, f"mtp.layers.{i}"))
         out.update({f"mtp.layers.{i}.{k}": v for k, v in lo.items()})
@@ -414,7 +433,11 @@ def main() -> None:
     if not chunks:
         raise SystemExit(f"no calibration chunk of {args.calib_chunk_tokens} tokens in {args.calib}")
     print(f"{len(chunks)} chunks x {args.calib_chunk_tokens} tokens; recipe {recipe}; {len(layers)} layers", flush=True)
-    kwargs = layer_kwargs(lm, chunks[0])
+    firsts, kwargs = [], []   # per chunk: the first layer's input, each layer's kwargs
+    for c in chunks:
+        h, kw = layer_inputs(lm, c)
+        firsts.append(h)
+        kwargs.append(kw)
 
     progress = work / "progress.json"
     # What the finished layers were made with: a resume must not mix recipes.
@@ -441,17 +464,16 @@ def main() -> None:
         hidden = [h.to(DEVICE) for h in torch.load(work / "hidden.pt")]
         print(f"resuming at layer {start}", flush=True)
     else:
-        lm.embed_tokens.to(DEVICE)
-        with torch.no_grad():
-            hidden = [lm.embed_tokens(c.to(DEVICE)) for c in chunks]
-        lm.embed_tokens.cpu()
+        hidden = firsts
+    del firsts
 
     started = time.time()
     for i in range(start, len(layers)):
         layer = layers[i].to(DEVICE)
-        out = calibrate_layer(layer, hidden, kwargs[i], recipe, floats, args)
+        kw_i = [kw[i] for kw in kwargs]
+        out = calibrate_layer(layer, hidden, kw_i, recipe, floats, args)
         with torch.no_grad():
-            hidden = [layer(h, **kwargs[i]) for h in hidden]
+            hidden = [layer(h, **kw) for h, kw in zip(hidden, kw_i, strict=True)]
         save_file({f"{PREFIX}.{i}.{k}": v.contiguous() for k, v in out.items()}, work / "layers" / f"{i:03d}.safetensors")
         torch.save([h.cpu() for h in hidden], work / "hidden.pt")
         json.dump({"done": i, "layers": len(layers), "made_with": made_with}, open(progress, "w"))
