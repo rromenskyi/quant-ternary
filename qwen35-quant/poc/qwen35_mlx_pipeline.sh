@@ -95,6 +95,9 @@ GPTQ="$WORK/gptq-$VARIANT"
 ONGRID="$WORK/ongrid-$VARIANT"
 OUT_DIR="${OUT_DIR:-$WORK/$NAME}"
 export HF_HOME="${HF_HOME:-$WORK/hf}"
+# transformers >= 5.26 pulls activation kernels from the Hub (kernels-community/*) and refuses
+# them without a trust decision; the plain torch layers are what the reference should use anyway.
+export USE_HUB_KERNELS="${USE_HUB_KERNELS:-NO}"
 
 pipeline_init qwen35 "VARIANT=$VARIANT MODEL_ID=$MODEL_ID RECIPE=$RECIPE OUT_DIR=$OUT_DIR"
 
