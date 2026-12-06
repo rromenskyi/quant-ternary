@@ -35,8 +35,10 @@ mixture-of-experts model (256 routed experts, 8 active, about 3 B parameters per
 token), with hybrid linear / sparse attention, hyper-connections, a per-layer
 n-gram embedding and a vision encoder — quantized for MLX with **GPTQ and a
 per-component bit recipe** (attention 8 / linear attention 6 / shared expert 6 /
-routed experts 4 bits): **33.4 GB instead of 114 GB, +1.0 % perplexity on text,
-+1.8 % on code**. The vision encoder is kept, at 8 bits.
+routed experts 4 bits): **33.4 GB (34.3 GB with the MTP head) instead of 114 GB, +1.0 % perplexity on text,
++1.8 % on code**. The vision encoder is kept, at 8 bits, and so is the
+multi-token-prediction head (GPTQ, 8 bits, 0.9 GB more), for speculative decoding:
+**1.2-1.6x faster** generation with 2 drafts.
 
 11.5 GB of that is the n-gram embedding tables (41 GB in bf16, here 4-bit). They
 are lookups, a few rows per token: with the
@@ -62,15 +64,16 @@ and biases.
 | Hyper-connection mixers, router, shared-expert gate, delta-rule gates | bf16 | |
 | Embeddings and output head (untied; round-to-nearest) | 8 | 1.1 GB |
 | Vision encoder (patch and position embeddings bf16) | 8 | 0.6 GB |
+| MTP head (one layer; its mixers, router and shared-expert gate bf16), in `model-mtp.safetensors` | 8 | 0.9 GB |
 
 The rows without a size add up to 2.0 GB. Calibration: 128 chunks of 512 tokens,
 half wikitext-2 train and half Python source code, layer by layer (each layer on
 the outputs of the already-quantized ones), on one A100. Each routed expert saw
 about a thousand tokens on average.
 
-The base model's multi-token-prediction layer isn't included: MLX doesn't run it
-for Qwen4 yet. The [GGUF build](https://huggingface.co/roman220220/Qwen4-35B-A3B-GGUF-jang-imatrix)
-ships it for llama.cpp's speculative decoding.
+The MTP head is calibrated the same way, on the outputs of this build's own
+quantized layers (the hyper-connection streams before the final mixer) for the same
+128 chunks.
 
 ## Measurements
 
@@ -85,6 +88,30 @@ Perplexity, 40 × 512 tokens, on English text (wikitext-2 test) and on Python co
 MLX's own re-quantization of the calibrated weights would have changed 17.7 % of
 the packed code words (GPTQ's error feedback leaves group extremes unused, and MLX
 re-derives the grid from min / max); the files carry GPTQ's codes instead.
+
+## Speculative decoding (MTP)
+
+The base model's multi-token-prediction layer drafts the next tokens; the model checks
+them in one forward pass and keeps the ones it would have generated itself, so the
+output is the same as without drafts. With the
+[ipsupport-llc/mlx-lm](https://github.com/ipsupport-llc/mlx-lm) fork that has the Qwen4
+head ([#71](https://github.com/ipsupport-llc/mlx-lm/pull/71)), `mlx_lm.generate` and
+`mlx_lm.server` use it on their own; older versions load the model without it.
+
+Share of first drafts accepted, greedy, continuing held-out text: **66 %** on English
+text (wikitext-2), **83 %** on Python. The head in bf16 or rounded to nearest at 8 bits
+gives the same numbers.
+
+Generation speed, tokens/s, 256 tokens after the prompt, median of two runs, on an
+NVIDIA A100 with `mlx[cuda]` (MLX's CUDA backend; a Mac will differ):
+
+| Drafts per step | code | prose | reasoning |
+|---|---|---|---|
+| none | 21.3 | 21.2 | 20.7 |
+| 1 | 28.2 | 24.7 | 28.0 |
+| **2** | **30.3** | **26.3** | **33.3** |
+| 3 | 24.9 | 23.4 | 29.5 |
+| adaptive, up to 3 | 28.5 | 26.9 | 30.9 |
 
 Speed and memory on a Mac weren't measured for this build yet. These are
 language-modelling numbers; the benchmarks on the base model's card are Qwen's,
@@ -155,6 +182,6 @@ see [`LICENSE`](LICENSE).
 
 Modified from [Qwen/Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B):
 quantized with GPTQ (8/6/6/4 bits by component; n-gram tables 4-bit, embeddings,
-output head and vision encoder 8-bit) and converted to MLX; the multi-token-prediction
-layer left out; a Jinja chat template added. The weights and configuration files in
+output head and vision encoder 8-bit; the multi-token-prediction layer GPTQ 8-bit) and
+converted to MLX; a Jinja chat template added. The weights and configuration files in
 this repo are therefore modified versions of the original, not the original files.

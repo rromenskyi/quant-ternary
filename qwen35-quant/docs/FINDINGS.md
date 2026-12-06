@@ -600,7 +600,51 @@ What the port needed (all in the scripts, not special cases):
 - Qwen ships the chat format as Python (`encoding_qwen4.py`), no Jinja template:
   `templates/qwen4-chat_template.jinja` is the one llama.cpp's converter embeds (the same text
   as mlx-community's `chat_template.jinja`), copied into the MLX build.
-- The MTP layer is left out of the MLX build: the fork's qwen4_exp drops `mtp.*`.
+- The MTP layer was left out of the first MLX upload (the fork's qwen4_exp dropped `mtp.*`);
+  added the same day, below.
+
+### The MTP head (GPTQ 8-bit, added 2026-12-06)
+
+Qwen4's head (llama.cpp `qwen4exp` `graph_mtp`): one RMS over the backbone's 4 x 2048
+hyper-connection streams before the final mixer (`pre_fc_norm_hidden`, 8192 wide),
+`fc_hidden` per stream + `fc_embedding` of the next token (llama.cpp concatenates them as
+`eh_proj`), one full-attention QSA layer without PLE (hyper-connections, 256 experts), its own
+mixer (`mtp.hyper_connection_mixer`), the shared `lm_head`. `pre_fc_norm_*` are zero-centered in
+the checkpoint (raw mean -0.34 / -0.86): folded `1 + w` like the other norms. transformers 5.26
+has no MTP code (`_keys_to_ignore_on_load_unexpected = ["^mtp.*"]`) and names the QSA layers
+`indexed_attention`.
+
+Fork: ipsupport-llc/mlx-lm#71 (MTP class, `backbone` / `mtp_step` / `rollback_speculative_cache`;
+rejected drafts roll back the deltanet, PLE and image-position states from what the verify
+forward put in `ssm_sink`; `_kv_room` no longer assumes an `offset` on the cache).
+
+Calibration without redoing the layers: the pod with the bf16 layers was gone, so
+`qwen4_mtp_head.py hidden` ran the published MLX build over the 128 calibration chunks
+(`backbone()`: the streams before the mixer, the head's input), and `gptq_qwen35.py --head-only`
+calibrated only the head on them (it loads the text model up to the first full-attention
+layer for the layer kwargs). 256/256 experts hit, median 1450 rows. ~1 min on the A100.
+
+| Head | Size | first draft accepted, wikitext | code |
+|---|---|---|---|
+| bf16 | 1.72 GB | 0.654 | 0.829 |
+| RTN 8-bit | 0.92 GB | 0.656 | 0.829 |
+| **GPTQ 8-bit (shipped)** | **0.92 GB** | **0.656** | **0.829** |
+
+At 8 bits the three are the same (GPTQ's codes differ from RTN in 52 % of the packed words, the
+drafts don't). Speed on the A100 with mlx[cuda], generation only, 256 tokens, median of 2:
+
+| tok/s | code | prose | reasoning |
+|---|---|---|---|
+| plain | 21.3 | 21.2 | 20.7 |
+| 1 draft | 28.2 | 24.7 | 28.0 |
+| 2 drafts | 30.3 | 26.3 | 33.3 |
+| 3 drafts | 24.9 | 23.4 | 29.5 |
+| adaptive (<= 3) | 28.5 | 26.9 | 30.9 |
+
+Per step: decode 44 ms (MLX's CUDA backend is overhead-bound here), verify 2 / 3 tokens 59 / 64
+ms, head 1.7 ms; the sink and rollback are not measurable. Greedy MTP output equals plain
+decoding up to the first near-tie (token 47 of the check prompt: ' pairs' -1.125 vs ' (' -1.25,
+one bf16 step at logits ~20); every head splits at the same token. A Mac is not measured.
 
 ### Vision: an 8-bit patch embedding broke the fork's tower
 

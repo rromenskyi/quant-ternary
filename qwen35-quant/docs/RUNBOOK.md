@@ -186,6 +186,22 @@ MLX: `VARIANT=qwen4-35b` (see FINDINGS). The pod needs >= 230 GB RAM (114 GB bf1
 memory): check `memoryInGb` in `runpodctl pod create`'s answer and retry another data center
 when it's lower (US-MD-1 had 250). Volume 600 GB.
 
+MTP head for an already published MLX build (no bf16 layers needed; any A100 pod, ~200 GB volume):
+
+```bash
+python3 qwen4_mtp_head.py hidden --model MLX --hf SNAPSHOT --out W/hidden \
+  --calib wikitext:D/wiki.train.raw --calib code:D/code.txt        # LD_PRELOAD torch's NCCL (mlx_env)
+python3 gptq_qwen35.py --model SNAPSHOT --work W/gptq --recipe mtp=8 --head-only W/hidden \
+  --calib wikitext:D/wiki.train.raw --calib code:D/code.txt
+python3 qwen4_mtp_head.py assemble --model MLX --hf SNAPSHOT --variant gptq \
+  --gptq W/gptq/layers/mtp.safetensors --out W/v-gptq                # also rtn, bf16 to compare
+python3 qwen4_mtp_head.py check --model W/v-gptq --wikitext D/wiki.test.raw --code D/code.test.txt --out W/check.json
+```
+
+Publish `model-mtp.safetensors`, `config.json` (quantization entries `mtp.*`) and
+`model.safetensors.index.json` from `W/v-gptq`. The pod image's pip needs
+`PIP_BREAK_SYSTEM_PACKAGES=1`.
+
 GGUF, on a machine with a CUDA GPU and ~400 GB of disk (here the DGX Spark):
 
 ```bash

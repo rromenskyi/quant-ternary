@@ -67,8 +67,9 @@ case "$VARIANT" in
     ;;
   qwen4-35b)
     # Qwen4 MoE: hyper-connections and the n-gram tables outside GPTQ (bf16 / TABLE_BITS);
-    # the QSA indexer with attn, the PLE projections as ple. No MTP: the fork's
-    # qwen4_exp drops mtp.*. The vision tower 8-bit as for Ornith (position embedding bf16).
+    # the QSA indexer with attn, the PLE projections as ple. The vision tower 8-bit as for
+    # Ornith (position embedding bf16). The MTP head isn't a pipeline step here (convert_mlx.py
+    # knows Qwen3.5's head only): qwen4_mtp_head.py adds it to the built model (RUNBOOK §9).
     MODEL_ID="${MODEL_ID:-Qwen/Qwen4-35B-A3B}"
     RECIPE="${RECIPE:-attn=8,linear=6,shared=6,ple=8,experts=4}"
     HF_REPO="${HF_REPO:-roman220220/Qwen4-35B-A3B-gptq-mlx-jang}"

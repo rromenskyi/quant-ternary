@@ -304,6 +304,11 @@ def mtp_tensors(src: Path) -> dict[str, torch.Tensor]:
     return out
 
 
+def first_full_attention(layer_types: list[str]) -> int:
+    """The first full-attention layer (transformers names Qwen4's QSA layers indexed_attention)."""
+    return next(i for i, t in enumerate(layer_types) if t in ("full_attention", "indexed_attention"))
+
+
 def is_qwen4_head(weights: dict[str, torch.Tensor]) -> bool:
     """Qwen4's head: fc_embedding + fc_hidden over the hyper-connection streams."""
     return "mtp.fc_embedding.weight" in weights
@@ -320,7 +325,7 @@ def build_mtp(lm, weights: dict[str, torch.Tensor]) -> tuple[torch.nn.Module, in
     qwen4exp graph_mtp).
     Returns the head and the index of the backbone layer its layers copy."""
     cfg = lm.config
-    full = cfg.layer_types.index("full_attention")
+    full = first_full_attention(cfg.layer_types)
     n = 1 + max(int(k.split(".")[2]) for k in weights if k.startswith("mtp.layers."))
     head = torch.nn.Module()
     if is_qwen4_head(weights):
@@ -452,7 +457,7 @@ def head_only(args, recipe: dict, floats) -> None:
         raise SystemExit("--head-only needs mtp.* tensors in the checkpoint and mtp bits in the recipe")
     config = AutoConfig.from_pretrained(args.model)
     text = getattr(config, "text_config", config)
-    full = text.layer_types.index("full_attention")
+    full = first_full_attention(text.layer_types)
     text.num_hidden_layers = full + 1
     text.layer_types = text.layer_types[: full + 1]
     model = AutoModelForImageTextToText.from_pretrained(args.model, config=config, dtype=torch.bfloat16).eval()
