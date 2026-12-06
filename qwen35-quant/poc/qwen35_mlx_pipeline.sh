@@ -114,7 +114,7 @@ if [ "${SETUP:-0}" = 1 ]; then
         || { pip uninstall -y -q torchvision; echo 'no torchvision: numpy image preprocessing'; }; } &&
     pip install --quiet --upgrade 'mlx[cuda]' &&
     pip install --quiet --force-reinstall --no-deps 'git+https://github.com/ipsupport-llc/mlx-lm.git@$MLX_LM_REF' &&
-    pip install --quiet jinja2 protobuf sentencepiece"
+    pip install --quiet jinja2 protobuf sentencepiece tiktoken"
 else
   skip_step setup "SETUP!=1"
 fi
