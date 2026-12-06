@@ -23,9 +23,8 @@ tags:
 > ### ▶ Run it locally in [LLMTray for Windows](https://github.com/ipsupport-llc/llmtray-windows)
 > **LLMTray — Local AI Runtime for Windows.** Run local models. Serve an
 > OpenAI-compatible API. Connect your coding agents and apps. Free, built on
-> llama.cpp, runs GGUF models like this one (x64 and ARM64); nothing leaves your PC.
-> Qwen4 needs llama.cpp b13016 or later: it runs in LLMTray for Windows from the
-> release that ships that runtime. On a Mac, use the MLX sibling
+> llama.cpp, runs this GGUF as is (x64 and ARM64); nothing leaves your PC.
+> On a Mac, use the MLX sibling
 > [roman220220/Qwen4-35B-A3B-gptq-mlx-jang](https://huggingface.co/roman220220/Qwen4-35B-A3B-gptq-mlx-jang)
 > in [LLMTray for macOS](https://www.ipsupport.us/llmtray/). Also works with llama.cpp
 > (see Usage); the files include a vision mmproj and the MTP head.
@@ -132,7 +131,7 @@ leaves your Mac.
 - **[IPSupport Code](https://ipsupport-llc.github.io/ipsupport-code/)** — your
   AI coding agent for real repositories: analyze, fix, test, report.
 
-Runs in LLMTray for Windows as a chat model (llama.cpp b13016+), and its MLX sibling in LLMTray for macOS, with vision.
+Runs in LLMTray for Windows as a chat model, and its MLX sibling in LLMTray for macOS, with vision.
 
 ## Disclaimer
 
