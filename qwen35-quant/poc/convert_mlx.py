@@ -267,6 +267,7 @@ def main() -> None:
     ap.add_argument("--embed-bits", type=int, default=8)
     ap.add_argument("--head-bits", type=int, default=8)
     ap.add_argument("--vision-bits", type=int, default=8, help="0 keeps the vision tower bf16")
+    ap.add_argument("--chat-template", help="a Jinja chat template for checkpoints that ship none (Qwen4)")
     ap.add_argument("--table-bits", type=int, default=4,
                     help="Qwen4's n-gram embedding tables (PLE), RTN like embed_tokens: a lookup, no GPTQ")
     ap.add_argument("--gptq-work", help="gptq_qwen35.py's --work: write its exact codes")
@@ -280,7 +281,9 @@ def main() -> None:
 
     def predicate(path: str, module) -> bool | dict:
         if "vision_tower" in path.split(".")[:2]:
-            if not args.vision_bits or path.endswith("pos_embed"):
+            # bf16: the position embedding (interpolated in its weight's dtype) and Qwen4's
+            # patch embedding (its tower casts the pixels to that weight's dtype: uint32 quantized).
+            if not args.vision_bits or path.endswith(("pos_embed", "patch_embed.proj")):
                 return False
             return {"group_size": gs, "bits": args.vision_bits}
         if ".ngram_embedding." in path:
@@ -317,6 +320,8 @@ def main() -> None:
                 f.name.endswith(("preprocessor_config.json", "processor_config.json", ".py", ".model"))
                 or f.name in ("chat_template.jinja", "chat_template.json")):
             shutil.copyfile(f, out / f.name)
+    if args.chat_template:
+        shutil.copyfile(args.chat_template, out / "chat_template.jinja")
     print("CONVERT_DONE", flush=True)
 
 

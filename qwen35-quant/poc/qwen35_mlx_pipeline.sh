@@ -74,6 +74,9 @@ case "$VARIANT" in
     HF_REPO="${HF_REPO:-roman220220/Qwen4-35B-A3B-gptq-mlx-jang}"
     MTP_DEFAULT=""
     TRANSFORMERS_SPEC_DEFAULT="transformers>=5.26"   # first release with qwen4_moe
+    # Qwen ships the chat format as Python (encoding_qwen4.py); this is the Jinja version
+    # llama.cpp's converter embeds (the same text mlx-community ships).
+    CHAT_TEMPLATE="${CHAT_TEMPLATE:-$HERE/templates/qwen4-chat_template.jinja}"
     MAX_PPL_RATIO="${MAX_PPL_RATIO:-1.15}"
     ;;
   *) echo "VARIANT must be ornith-35b, ornith-35b-small, frognano-4b, frognano-4b-ipsupport-code or qwen4-35b (or add a preset)" >&2; exit 2 ;;
@@ -216,7 +219,7 @@ else
   rm -rf "$OUT_DIR"
   run_step convert "MLX at the recipe's bits" \
     mlx_env python3 "$HERE/convert_mlx.py" --hf "$ONGRID" --out "$OUT_DIR" --gptq-work "$GPTQ" \
-      --embed-bits "$EMBED_BITS" --head-bits "$HEAD_BITS" --vision-bits "$VISION_BITS" --table-bits "$TABLE_BITS"
+      --embed-bits "$EMBED_BITS" --head-bits "$HEAD_BITS" --vision-bits "$VISION_BITS" --table-bits "$TABLE_BITS" ${CHAT_TEMPLATE:+--chat-template "$CHAT_TEMPLATE"}
 fi
 
 # --- check ---------------------------------------------------------------------
