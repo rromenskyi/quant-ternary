@@ -25,6 +25,13 @@ step() { local name="$1" out="$2"; shift 2
   log "START $name"; "$@" > "$Q/logs/$name.log" 2>&1 || { log "FAIL $name (logs/$name.log)"; exit 1; }
   log "DONE $name"; }
 
+# --- python deps: the image's transformers predates Qwen4's tokenizer (TokenizersBackend, tiktoken) ---
+export PYTHONUSERBASE="$Q/pyuser" PATH="$Q/pyuser/bin:$PATH"
+if ! python3 -c "import tiktoken, transformers, sys; v = tuple(int(x) for x in transformers.__version__.split('.')[:2]); sys.exit(v < (5, 26))" 2>/dev/null; then
+  log "pip: transformers>=5.26 tiktoken"
+  python3 -m pip install -q --user --break-system-packages 'transformers>=5.26' tiktoken >> "$Q/logs/pip.log" 2>&1
+fi
+
 # --- convert ------------------------------------------------------------------------------------
 step convert_text "$OUT/$NAME-BF16.gguf" python3 "$APP/convert_hf_to_gguf.py" "$SRC" --outtype bf16 \
   --outfile "$OUT/$NAME-BF16.gguf" --no-mtp --model-name "$NAME"
