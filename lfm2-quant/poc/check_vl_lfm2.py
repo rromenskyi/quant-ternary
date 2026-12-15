@@ -1,4 +1,4 @@
-"""Image inputs of an MLX LFM2-VL model against vl_reference.py's HF fp32
+"""Image inputs of an MLX LFM2-VL or LFM3-VL model against vl_reference.py's HF fp32
 reference: the expanded token ids, the image features (cosine per image
 token) and the greedy answer per test image. The result is added to the
 model's entry (--name) in check_lfm2.py's results file, under "vision".
@@ -40,15 +40,24 @@ def main() -> None:
         r = np.load(ref / f"{name}.npz")
         blob = (ref / f"{name}.img").read_bytes()
         ids, emb, _ = inputs.build(tok.encode(m["text"], add_special_tokens=False), [blob])
-        crops, *_ = inputs.crops(_decode(blob))
-        f = np.array(model.image_features([(mx.array(p), h, w) for p, h, w in crops]).astype(mx.float32))
+        extra = {}
+        if model.model_type == "lfm3_vl":
+            pv, grid = inputs._patches(_decode(blob))
+            extra = {"grid_equal": list(grid) == r["spatial_shapes"][0].tolist(),
+                     "pixels_max_diff": round(float(np.abs(pv - r["pixel_values"]).max()), 4)
+                     if pv.shape == r["pixel_values"].shape else None}
+            # The tower on HF's own patches: the tower alone, apart from preprocessing.
+            f = np.array(model.image_features(mx.array(r["pixel_values"]), [grid]).astype(mx.float32))
+        else:
+            crops, *_ = inputs.crops(_decode(blob))
+            f = np.array(model.image_features([(mx.array(p), h, w) for p, h, w in crops]).astype(mx.float32))
         hf = r["features"]
         cos = (f * hf).sum(-1) / (np.linalg.norm(f, axis=-1) * np.linalg.norm(hf, axis=-1) + 1e-9)
         answer = "".join(x.text for x in stream_generate(
             model, tok, prompt=ids, input_embeddings=emb, max_tokens=60, sampler=make_sampler(0.0)))
         report[name] = {"ids_equal": ids == r["input_ids"][0].tolist(), "cos_mean": round(float(cos.mean()), 4),
-                        "cos_min": round(float(cos.min()), 4), "answer": answer, "hf_answer": m["answer"]}
-        print(f"{name}: ids equal {report[name]['ids_equal']}, cosine mean {cos.mean():.4f} min {cos.min():.4f}\n"
+                        "cos_min": round(float(cos.min()), 4), "answer": answer, "hf_answer": m["answer"], **extra}
+        print(f"{name}: ids equal {report[name]['ids_equal']}, cosine mean {cos.mean():.4f} min {cos.min():.4f} {extra}\n"
               f"   HF fp32: {m['answer']!r}\n   this:    {answer!r}", flush=True)
         if not report[name]["ids_equal"]:
             failures.append(f"{name}: token ids differ from HF")
