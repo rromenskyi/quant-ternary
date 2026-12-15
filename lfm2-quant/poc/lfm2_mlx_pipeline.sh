@@ -88,8 +88,11 @@ case "$VARIANT" in
     TRUST_REMOTE="${TRUST_REMOTE:-1}"
     ;;
   lfm3-vl-2b)
-    # LFM3-1.7B-like decoder + LFM3-VL vision tower (conv + attention, 8-bit RTN) + projector.
+    # LFM3-1.7B-like decoder at group 32 (group 64 lost +2.6 % text); vision tower 8-bit RTN,
+    # patchifier and projector bf16 (8-bit there dropped some image tokens to cosine 0.25).
     MODEL_ID="${MODEL_ID:-LiquidAI/LFM3-VL-2B}"
+    GROUP_SIZE="${GROUP_SIZE_VL:-32}"
+    VISION_KEEP="${VISION_KEEP:-patchifier,multi_modal_projector}"
     RECIPE="${RECIPE:-attn=8,conv=6,mlp=4}"
     HF_REPO="${HF_REPO:-roman220220/LFM3-VL-2B-gptq-mlx-jang}"
     BASELINE_REPO="${BASELINE_REPO:-LiquidAI/LFM3-VL-2B-MLX-4bit}"
@@ -112,6 +115,7 @@ TEXT_MODULE="${TEXT_MODULE:-model}"
 LAYER_PREFIX="${LAYER_PREFIX:-model.layers}"
 MLX_PREFIX="${MLX_PREFIX:-model.layers}"
 VISION_BITS="${VISION_BITS:-8}"
+VISION_KEEP="${VISION_KEEP:-}"
 TRUST_REMOTE="${TRUST_REMOTE:-0}"
 TRUST_FLAG=(); [ "$TRUST_REMOTE" = 1 ] && TRUST_FLAG=(--trust-remote-code)
 NAME="${HF_REPO#*/}"
@@ -213,7 +217,7 @@ else
   rm -rf "$OUT_DIR"
   run_step convert "MLX at the recipe's bits + GPTQ codes" \
     mlx_env python3 "$HERE/convert_lfm2.py" --hf "$ONGRID" --out "$OUT_DIR" --gptq-work "$GPTQ" --embed-bits "$EMBED_BITS" \
-      --mlx-prefix "$MLX_PREFIX" --vision-bits "$VISION_BITS"
+      --mlx-prefix "$MLX_PREFIX" --vision-bits "$VISION_BITS" --vision-keep "$VISION_KEEP"
 fi
 
 # --- check ---------------------------------------------------------------------

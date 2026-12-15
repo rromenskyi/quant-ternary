@@ -1,0 +1,180 @@
+{
+  "bf16": {
+    "model": "/workspace/hf/hub/models--LiquidAI--LFM3-VL-2B/snapshots/2c4698d322e04fd09df81e41d9a21dbe88b438ea",
+    "size_gb": 3.836,
+    "answer": "We need to write a Python function that checks whether a number is prime. The user says \"Code only.\" So we should output just the code, no explanation. But we need to ensure correctness. The function should check if a number is prime. Typically, we handle numbers less than 2 as not prime. Also, we can check up to sqrt(n). We'll write a simple function. Let's produce: def is_prime(n): if n < 2: return False if n == 2: return True if n % 2 == 0: return False for i in range(3, int(n**0.5) + 1, 2): if n % i == 0: return False return True That's standard. But note: for n=2, the loop range(3, int(2**0.5)+1, 2) is range(3, 2, 2) which is empty, so returns True. Good",
+    "tok_s": 104.1,
+    "ppl_text": 148.30372553333183,
+    "ppl_code": 14.726034794052937,
+    "peak_gb": 4.61,
+    "passed": true,
+    "vision": {
+      "cat": {
+        "ids_equal": true,
+        "cos_mean": 0.9993,
+        "cos_min": 0.9581,
+        "answer": "The user wants a two-sentence description of the image. I need to look carefully and reduce ambiguity about what's actually present.\n\nSubject: a cat, but not a typical domestic cat. It has a stocky, compact body, thick fur, a flat-ish face with small ears, and",
+        "hf_answer": "The\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n",
+        "grid_equal": true,
+        "pixels_max_diff": 0.0078
+      },
+      "bee": {
+        "ids_equal": true,
+        "cos_mean": 0.9993,
+        "cos_min": 0.8935,
+        "answer": "The user wants a two-sentence description of the image. I need to look carefully and capture the key elements without over-explaining.\n\nLet me observe: There's a central pink/purple cosmos flower in sharp focus, with a bumblebee (black and yellowish/tan body)",
+        "hf_answer": "The\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n",
+        "grid_equal": true,
+        "pixels_max_diff": 0.0078
+      },
+      "small": {
+        "ids_equal": true,
+        "cos_mean": 0.9998,
+        "cos_min": 0.999,
+        "answer": "The user wants a two-sentence description of the image. I need to look carefully and reduce ambiguity about what's actually present.\n\nLet me observe the image. The central subject is a pink flower with five petals, likely a cosmos or similar bloom, with a yellow center visible on the left flower",
+        "hf_answer": "The\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n",
+        "grid_equal": true,
+        "pixels_max_diff": 0.0157
+      }
+    }
+  },
+  "baseline": {
+    "model": "LiquidAI/LFM3-VL-2B-MLX-4bit",
+    "size_gb": 1.591,
+    "answer": "We need to write a Python function that checks whether a number is prime. The user says \"Code only.\" So we should output just the code, no explanation. But we need to ensure correctness. The function should take a number and return True if prime, False otherwise. Typically handle edge cases: numbers less than 2 are not prime. Also handle negative numbers? Usually prime numbers are positive integers greater than 1. So we can check if n < 2: return False. Then check divisibility up to sqrt(n). We can implement efficient method. Since the user says \"Code only\", we should output a code block with the function. Let's write a simple but correct implementation. We'll use math.isqrt for integer sqrt. But to avoid import, we can use int(n**0.5) but that might have floating point issues for large numbers. Better to use math.isqrt. However, we can also just do int(n**0.5) and check. But",
+    "tok_s": 70.0,
+    "ppl_text": 150.3032244268472,
+    "ppl_code": 15.119443521636097,
+    "peak_gb": 2.35,
+    "ppl_text_ratio": 1.0134824589626779,
+    "ppl_code_ratio": 1.0267151838960775,
+    "max_ppl_ratio": 100.0,
+    "passed": true
+  },
+  "lfm3-vl-2b (group 64, vision 8-bit; not published)": {
+    "model": "/workspace/LFM3-VL-2B-gptq-mlx-jang",
+    "size_gb": 1.418,
+    "answer": "We need to write a Python function that checks whether a number is prime. The user says \"Code only.\" So we should output just the code, no explanation. But we need to ensure correctness. The function should handle edge cases: numbers less than 2 are not prime. For 2, it's prime. For even numbers >2, not prime. Then check odd divisors up to sqrt(n). We'll write a simple function. Let's produce: def is_prime(n): if n < 2: return False if n == 2: return True if n % 2 == 0: return False for i in range(3, int(n**0.5) + 1, 2): if n % i == 0: return False return True That's standard. But note: for n=3, sqrt(3)~1.7, range(3,2,2) empty, returns True. Good. We'll output just that code",
+    "tok_s": 87.3,
+    "ppl_text": 152.2156564633423,
+    "ppl_code": 15.177830092991233,
+    "peak_gb": 2.2,
+    "ppl_text_ratio": 1.026377833165973,
+    "ppl_code_ratio": 1.030680037447742,
+    "max_ppl_ratio": 1.1,
+    "passed": true,
+    "vision": {
+      "cat": {
+        "ids_equal": true,
+        "cos_mean": 0.9775,
+        "cos_min": 0.3284,
+        "answer": "The user wants a two-sentence description of the image. I need to look carefully and capture the key elements: the animal, its appearance, the setting, and the action.\n\nLet me observe closely. The animal is a small, fluffy cat-like creature with thick fur, brownish-tan",
+        "hf_answer": "The\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n",
+        "grid_equal": true,
+        "pixels_max_diff": 0.0078
+      },
+      "bee": {
+        "ids_equal": true,
+        "cos_mean": 0.9809,
+        "cos_min": 0.2491,
+        "answer": "The user wants a two-sentence description of the image. I need to look carefully and capture the key elements without over-explaining.\n\nLet me observe: a central pink cosmos flower in sharp focus, with a bumblebee (black and yellow/orange body) sitting in its center,",
+        "hf_answer": "The\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n",
+        "grid_equal": true,
+        "pixels_max_diff": 0.0078
+      },
+      "small": {
+        "ids_equal": true,
+        "cos_mean": 0.9841,
+        "cos_min": 0.466,
+        "answer": "The user wants a two-sentence description of the image. I need to look carefully and reduce ambiguity about what's actually present.\n\nLet me observe the image. The central subject is a pink flower with five petals, likely a mallow or cosmos-type flower, with a yellow center. On the",
+        "hf_answer": "The\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n",
+        "grid_equal": true,
+        "pixels_max_diff": 0.0157
+      }
+    }
+  },
+  "lfm3-vl-2b (group 32, vision bf16; not published)": {
+    "model": "/workspace/exp32/LFM3-VL-2B-gptq-mlx-jang",
+    "size_gb": 1.703,
+    "answer": "We need to write a Python function that checks whether a number is prime. The user says \"Code only.\" So we should output just the code, no explanation. But we need to ensure the function is correct. Typically, a prime number is a natural number greater than 1 that has no positive divisors other than 1 and itself. So we can write a simple function. However, we should consider edge cases: numbers less than 2 are not prime. Also, we can optimize by checking up to sqrt(n). But for simplicity, we can do a straightforward loop. Let's write:\n\ndef is_prime(n):\n    if n < 2:\n        return False\n    for i in range(2, int(n**0.5) + 1):\n        if n % i == 0:\n            return False\n    return True\n\nThat's fine. But note: for n=2, the loop range(2, int(2**0.5)+1)",
+    "tok_s": 2.7,
+    "ppl_text": 149.38504131347156,
+    "ppl_code": 15.17478671007438,
+    "peak_gb": 2.45,
+    "ppl_text_ratio": 1.0072912246556929,
+    "ppl_code_ratio": 1.0304733706185911,
+    "max_ppl_ratio": 1.1,
+    "passed": true,
+    "vision": {
+      "cat": {
+        "ids_equal": true,
+        "cos_mean": 0.9993,
+        "cos_min": 0.9581,
+        "answer": "The user wants a two-sentence description of the image. I need to look carefully and reduce ambiguity.\n\nWhat do I see? A small, fluffy cat-like animal with thick fur, brownish-tan and grayish coloring, with some snow dusting on its back. It has a short",
+        "hf_answer": "The\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n",
+        "grid_equal": true,
+        "pixels_max_diff": 0.0078
+      },
+      "bee": {
+        "ids_equal": true,
+        "cos_mean": 0.9993,
+        "cos_min": 0.8935,
+        "answer": "The user wants a two-sentence description of the image. I need to look carefully and capture the key elements without over-explaining.\n\nLet me observe: There's a central pink/purple cosmos flower with a bumblebee (black and yellow/white fuzzy bee) sitting in its",
+        "hf_answer": "The\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n",
+        "grid_equal": true,
+        "pixels_max_diff": 0.0078
+      },
+      "small": {
+        "ids_equal": true,
+        "cos_mean": 0.9998,
+        "cos_min": 0.999,
+        "answer": "The user wants a two-sentence description of the image. I need to look carefully and reduce ambiguity about what's actually present.\n\nLet me observe the image. The central subject is a pink flower with five petals, likely a cosmos or similar bloom, with a yellow center visible on the left flower",
+        "hf_answer": "The\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n",
+        "grid_equal": true,
+        "pixels_max_diff": 0.0157
+      }
+    }
+  },
+  "lfm3-vl-2b (published: group 32, tower 8-bit, patchifier+projector bf16)": {
+    "model": "/workspace/exp32/vl-keep",
+    "size_gb": 1.561,
+    "answer": "We need to write a Python function that checks whether a number is prime. The user says \"Code only.\" So we should output just the code, no explanation. But we need to ensure the function is correct. Typically, a prime number is a natural number greater than 1 that has no positive divisors other than 1 and itself. So we can write a simple function. However, we should consider edge cases: numbers less than 2 are not prime. Also, we can optimize by checking up to sqrt(n). But for simplicity, we can do a straightforward loop. Let's write:\n\ndef is_prime(n):\n    if n < 2:\n        return False\n    for i in range(2, int(n**0.5) + 1):\n        if n % i == 0:\n            return False\n    return True\n\nThat's fine. But note: for n=2, the loop range(2, int(2**0.5)+1)",
+    "tok_s": 84.3,
+    "ppl_text": 149.38504131347156,
+    "ppl_code": 15.17478671007438,
+    "peak_gb": 2.33,
+    "ppl_text_ratio": 1.0072912246556929,
+    "ppl_code_ratio": 1.0304733706185911,
+    "max_ppl_ratio": 1.1,
+    "passed": true,
+    "vision": {
+      "cat": {
+        "ids_equal": true,
+        "cos_mean": 0.9982,
+        "cos_min": 0.9084,
+        "answer": "The user wants a two-sentence description of the image. I need to look carefully and reduce ambiguity.\n\nWhat do I see? A fluffy, stocky cat-like animal with thick fur, brownish-tan and grayish coloring, with some snow dusting on its back. It has a",
+        "hf_answer": "The\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n",
+        "grid_equal": true,
+        "pixels_max_diff": 0.0078
+      },
+      "bee": {
+        "ids_equal": true,
+        "cos_mean": 0.9986,
+        "cos_min": 0.8495,
+        "answer": "The user wants a two-sentence description of the image. I need to look carefully and capture the key elements without over-explaining.\n\nLet me observe: There's a central pink cosmos flower in sharp focus, with a bumblebee (black and yellowish/tan body) sitting in its",
+        "hf_answer": "The\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n",
+        "grid_equal": true,
+        "pixels_max_diff": 0.0078
+      },
+      "small": {
+        "ids_equal": true,
+        "cos_mean": 0.9989,
+        "cos_min": 0.9775,
+        "answer": "The user wants a two-sentence description of the image. I need to look carefully and reduce ambiguity about what's actually present.\n\nLet me observe the image. The central subject is a pink flower with five petals, likely a cosmos or similar bloom, with a yellow center visible on the left flower",
+        "hf_answer": "The\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n",
+        "grid_equal": true,
+        "pixels_max_diff": 0.0157
+      }
+    }
+  }
+}

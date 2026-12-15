@@ -73,8 +73,11 @@ def main() -> None:
     ap.add_argument("--mlx-prefix", default="model.layers",
                     help="MLX module path of the decoder layers (language_model.model.layers for lfm2_vl)")
     ap.add_argument("--vision-bits", type=int, default=8,
-                    help="RTN bits of the vision tower and projector Linears (lfm2_vl)")
+                    help="RTN bits of the vision tower and projector Linears (lfm2_vl, lfm3_vl); 0 keeps them bf16")
+    ap.add_argument("--vision-keep", default="",
+                    help="comma-separated module path parts kept bf16 under --vision-bits (e.g. patchifier,multi_modal_projector)")
     args = ap.parse_args()
+    keep = [k for k in args.vision_keep.split(",") if k]
     mx.set_default_device(mx.cpu)
     hf, out = Path(args.hf), Path(args.out)
     recipe = json.load(open(hf / "quant_recipe.json"))
@@ -88,7 +91,7 @@ def main() -> None:
             return False
         if path.startswith(("vision_tower.", "multi_modal_projector.")):
             # Linears whose input width is not a multiple of the group stay bf16.
-            if module.weight.shape[-1] % gs:
+            if args.vision_bits == 0 or module.weight.shape[-1] % gs or any(k in path for k in keep):
                 return False
             return {"group_size": gs, "bits": args.vision_bits}
         for suffix, component in MLX_COMPONENTS.items():

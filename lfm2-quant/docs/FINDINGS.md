@@ -90,6 +90,55 @@ on a flower"). The older mlx-community/LFM2-VL-1.6B-6bit (model_type
 `lfm2-vl`, `image_token_index`, `vision_feature_layer -2` with 26 of 27 tower
 layers stored) also loads with vision in the fork.
 
+## LFM3-1.7B and LFM3-VL-2B (2026-12-15)
+
+LFM3 decoder: 13 gated short-conv layers, 6 full and 5 sliding-window (256)
+attention layers, each attention layer with `o_proj` and a per-head output
+gate (`gate_proj`, GGUF `attn_gate`); both go with the attention bits. The
+checkpoints ship their own modeling code (`--trust-remote-code`). Pod: one
+L40S, image `runpod/pytorch:1.0.2-cu1281-torch280-ubuntu2404` (the torch 2.9.1
+image of the older runs is gone from RunPod's templates). LFM3-VL support in
+MLX is the fork's `lfm3_vl` (ipsupport-llc/mlx-lm branch `lfm3-vl`).
+
+### GGUF: choose by KL divergence, not wikitext PPL
+
+`results/LFM3-gguf-ablation.txt`. On the 1.7B the wikitext PPL said the
+imatrix hurts (plain Q4_K_M 20.32, + imatrix 20.98, jang + imatrix 20.74;
+F16 20.03). KL divergence to F16 (40 x 512) says the opposite, on both texts:
+
+| 1.7B | Size GB | KLD wikitext | KLD code |
+|---|---|---|---|
+| plain Q4_K_M | 1.10 | 0.118 | 0.067 |
+| Q4_K_M + imatrix | 1.10 | 0.090 | 0.056 |
+| jang, no imatrix | 1.28 | 0.055 | 0.033 |
+| **jang + imatrix (published)** | 1.28 | **0.045** | **0.028** |
+| Liquid AI Q4_K_M | 1.10 | 0.119 | 0.067 |
+
+VL-2B decoder: jang + imatrix 0.046 / 0.035, no imatrix 0.055 / 0.041,
+Liquid AI Q4_K_M 0.138 / 0.105. PPL on a chat model's wikitext is noise at
+this level; use KLD for GGUF decisions from now on. mmproj: Q8_0 (203 MB);
+`llama-mtmd-cli` reads a drawn "47" and a red circle correctly.
+
+### MLX
+
+| | Size GB | text | code | notes |
+|---|---|---|---|---|
+| 1.7B, group 64 (published) | 1.22 | +6.9 % | +3.0 % | |
+| 1.7B, group 32 | 1.33 | +5.8 % | +3.0 % | not worth 0.1 GB |
+| Liquid AI 1.7B MLX 4-bit (g64) | 0.97 | +44.7 % | +12.6 % | |
+| VL, group 64, vision 8-bit | 1.42 | +2.6 % | +3.1 % | image cosine 0.98, single tokens 0.25 |
+| VL, group 32, vision bf16 | 1.70 | +0.7 % | +3.1 % | image cosine = bf16 |
+| **VL, group 32, tower 8-bit, patchifier + projector bf16 (published)** | 1.56 | +0.7 % | +3.1 % | image cosine 0.998-0.999 |
+| Liquid AI VL MLX 4-bit (g32, vision bf16) | 1.59 | +1.4 % | +2.7 % | |
+
+8-bit RTN on the LFM3-VL patchifier / projector sends some image tokens far
+off (cosine 0.25-0.47) though the mean stays 0.98; the tower layers take 8-bit
+fine. The fork's port matches HF: identical image token ids and patch grids,
+pixels within 0.008 (PIL vs torchvision bicubic), bf16 feature cosine 0.9993.
+HF's own fp32 greedy generation (remote code, transformers from pip on the
+pod) degenerated to "The" + newlines on all three images, so the VL check
+compares features only.
+
 ## Not done
 - Speed on a Mac was not measured (pod MLX/CUDA numbers in the results are
   not representative).
