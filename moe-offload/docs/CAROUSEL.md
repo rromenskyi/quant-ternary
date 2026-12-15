@@ -127,4 +127,4 @@ at ~6 GB/s; nothing in MLX projects streams dense layers to compare with.
 ## 6. Scripts and data
 
 - `scripts/bench_fork.py`, `scripts/ab.py` (round-robin), `scripts/predict_misses.py`, `scripts/profile_decode.py`, `scripts/expert_compute.py`, `scripts/gather_vs_each.py`, `scripts/dense_mem.py`
-- `data/fork_base_lfm.jsonl`, `data/fork_ahead_*.jsonl`, `data/ab_*.jsonl`, `data/predict_*.json`, `data/auto_ornith.jsonl`, `data/mtp_divergence.jsonl`, `data/dense_glimmer.jsonl`
+- `data/fork_base_lfm.jsonl`, `data/fork_ahead_*.jsonl`, `data/ab_*.jsonl`, `data/predict_*.json`, `data/auto_ornith.jsonl`, `data/mtp_divergence.jsonl`, `data/dense_qwen38_27b.log`, `data/dense_glimmer.log`, `data/server_auto_ornith.log`; `scripts/slot_write.py`, `scripts/donate2.py`
