@@ -65,7 +65,10 @@ def perplexity(model, ids: torch.Tensor, chunks: int, n: int) -> float:
             if chunk.shape[1] < n:
                 break
             hidden = lm(input_ids=chunk, use_cache=False).last_hidden_state
-            logits = head(hidden.to(head.weight.device)).float()
+            # An offloaded head's weight sits on "meta": its accelerate hook moves the input.
+            if head.weight.device.type != "meta":
+                hidden = hidden.to(head.weight.device)
+            logits = head(hidden).float()
             nll += torch.nn.functional.cross_entropy(logits[0, :-1], chunk[0, 1:].to(logits.device), reduction="sum").item()
             count += n - 1
     return math.exp(nll / count)
@@ -113,7 +116,8 @@ def main() -> None:
             result["preprocessing"] = "numpy"
         dev = next(model.model.visual.parameters()).device
         with torch.no_grad():
-            feats = model.model.get_image_features(inp["pixel_values"].to(dev), inp["image_grid_thw"].to(dev)).pooler_output
+            feats = model.model.get_image_features(inp["pixel_values"].to(dev), inp["image_grid_thw"].to(dev))
+        feats = getattr(feats, "pooler_output", feats)
         feats = torch.cat(list(feats)).float().cpu().numpy()
         np.save(out / "ref_vision_feats.npy", feats)
         result["vision_feats"] = list(feats.shape)

@@ -159,6 +159,13 @@
   "license": "Apache 2.0"
  },
  {
+  "hf": "roman220220/FrogNano-4B-2609-GGUF-jang-imatrix",
+  "model": "frognano-4b-2609-ipsupport",
+  "framework": "gguf",
+  "variation": "jang-imatrix",
+  "license": "Apache 2.0"
+ },
+ {
   "hf": "roman220220/Ornith-1.5-35B-A3B-gptq-mlx-jang",
   "model": "ornith-1-5-35b-a3b-ipsupport",
   "framework": "other",
@@ -171,6 +178,150 @@
   "framework": "other",
   "variation": "mlx-gptq-jang-small",
   "license": "MIT"
+ },
+ {
+  "hf": "roman220220/chatterbox-multilingual-v3-mlx-8bit",
+  "model": "chatterbox-multilingual-v3-ipsupport",
+  "framework": "other",
+  "variation": "mlx-8bit",
+  "license": "MIT"
+ },
+ {
+  "hf": "roman220220/Dory1.0-4B-gptq-mlx-jang",
+  "model": "dory-1-0-4b-ipsupport",
+  "framework": "other",
+  "variation": "mlx-gptq-jang",
+  "license": "Other"
+ },
+ {
+  "hf": "roman220220/Nemotron-3.5-Bolt-E4B-gptq-mlx-jang",
+  "model": "nemotron-3-5-bolt-e4b-ipsupport",
+  "framework": "other",
+  "variation": "mlx-gptq-jang",
+  "license": "Other"
+ },
+ {
+  "hf": "roman220220/Nemotron-3.5-Bolt-E4B-mmproj-GGUF",
+  "model": "nemotron-3-5-bolt-e4b-ipsupport",
+  "framework": "gguf",
+  "variation": "mmproj-f16",
+  "license": "Other"
+ },
+ {
+  "hf": "roman220220/Inkling-2-Mini-gptq-mlx-jang",
+  "model": "inkling-2-mini-ipsupport",
+  "framework": "other",
+  "variation": "mlx-gptq-jang",
+  "license": "Apache 2.0"
+ },
+ {
+  "hf": "roman220220/Inkling-2-Mini-gptq-mlx-jang-small",
+  "model": "inkling-2-mini-ipsupport",
+  "framework": "other",
+  "variation": "mlx-gptq-jang-small",
+  "license": "Apache 2.0"
+ },
+ {
+  "hf": "roman220220/Inkling-2-Mini-GGUF-jang-imatrix",
+  "model": "inkling-2-mini-ipsupport",
+  "framework": "gguf",
+  "variation": "jang-imatrix",
+  "license": "Apache 2.0"
+ },
+ {
+  "hf": "roman220220/bge-m3-GGUF",
+  "model": "bge-m3-ipsupport",
+  "framework": "gguf",
+  "variation": "q8-0",
+  "patterns": [
+   "bge-m3-q8_0.gguf",
+   "README.md",
+   "LICENSE"
+  ],
+  "license": "MIT"
+ },
+ {
+  "hf": "roman220220/bge-m3-GGUF",
+  "model": "bge-m3-ipsupport",
+  "framework": "gguf",
+  "variation": "f16",
+  "patterns": [
+   "bge-m3-f16.gguf",
+   "README.md",
+   "LICENSE"
+  ],
+  "license": "MIT"
+ },
+ {
+  "hf": "roman220220/bge-m3-GGUF",
+  "model": "bge-m3-ipsupport",
+  "framework": "gguf",
+  "variation": "q6-k",
+  "patterns": [
+   "bge-m3-q6_k.gguf",
+   "README.md",
+   "LICENSE"
+  ],
+  "license": "MIT"
+ },
+ {
+  "hf": "roman220220/bge-m3-GGUF",
+  "model": "bge-m3-ipsupport",
+  "framework": "gguf",
+  "variation": "q5-k-m",
+  "patterns": [
+   "bge-m3-q5_k_m.gguf",
+   "README.md",
+   "LICENSE"
+  ],
+  "license": "MIT"
+ },
+ {
+  "hf": "roman220220/bge-m3-GGUF",
+  "model": "bge-m3-ipsupport",
+  "framework": "gguf",
+  "variation": "q4-k-m",
+  "patterns": [
+   "bge-m3-q4_k_m.gguf",
+   "README.md",
+   "LICENSE"
+  ],
+  "license": "MIT"
+ },
+ {
+  "hf": "roman220220/bge-m3-mlx-8bit",
+  "model": "bge-m3-ipsupport",
+  "framework": "other",
+  "variation": "mlx-8bit",
+  "license": "MIT"
+ },
+ {
+  "hf": "roman220220/bge-m3-mlx-fp16",
+  "model": "bge-m3-ipsupport",
+  "framework": "other",
+  "variation": "mlx-fp16",
+  "license": "MIT"
+ },
+ {
+  "hf": "roman220220/bge-m3-mlx-6bit",
+  "model": "bge-m3-ipsupport",
+  "framework": "other",
+  "variation": "mlx-6bit",
+  "license": "MIT"
+ },
+ {
+  "hf": "roman220220/Qwen4-35B-A3B-GGUF-jang-imatrix",
+  "model": "qwen4-35b-a3b-ipsupport",
+  "framework": "gguf",
+  "variation": "jang-imatrix",
+  "license": "Apache 2.0"
+ },
+ {
+  "hf": "roman220220/Qwen4-35B-A3B-gptq-mlx-jang",
+  "model": "qwen4-35b-a3b-ipsupport",
+  "framework": "other",
+  "variation": "mlx-gptq-jang",
+  "license": "Apache 2.0"
  },
  {
   "hf": "roman220220/LFM2.5-8B-A1B-gptq-mlx-jang-q4",
@@ -212,6 +363,34 @@
   "model": "lfm2-5-vl-3b-ipsupport",
   "framework": "other",
   "variation": "mlx-gptq-jang",
+  "license": "Other"
+ },
+ {
+  "hf": "roman220220/LFM3-1.7B-gptq-mlx-jang",
+  "model": "lfm3-1-7b-ipsupport",
+  "framework": "other",
+  "variation": "mlx-gptq-jang",
+  "license": "Other"
+ },
+ {
+  "hf": "roman220220/LFM3-1.7B-GGUF-jang-imatrix",
+  "model": "lfm3-1-7b-ipsupport",
+  "framework": "gguf",
+  "variation": "jang-imatrix",
+  "license": "Other"
+ },
+ {
+  "hf": "roman220220/LFM3-VL-2B-gptq-mlx-jang",
+  "model": "lfm3-vl-2b-ipsupport",
+  "framework": "other",
+  "variation": "mlx-gptq-jang",
+  "license": "Other"
+ },
+ {
+  "hf": "roman220220/LFM3-VL-2B-GGUF-jang-imatrix",
+  "model": "lfm3-vl-2b-ipsupport",
+  "framework": "gguf",
+  "variation": "jang-imatrix",
   "license": "Other"
  }
 ]
