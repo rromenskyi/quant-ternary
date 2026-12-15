@@ -68,8 +68,6 @@ def instrument(pagecache):
 
     def timed_call(self, x, indices):
         t = time.perf_counter()
-        mx.eval(indices)  # the sync _call does anyway: the model up to this router
-        T["sync_s"] += time.perf_counter() - t
         out = call(self, x, indices)
         T["moe_s"] += time.perf_counter() - t
         T["moe_calls"] += 1
@@ -90,6 +88,9 @@ def instrument(pagecache):
 
 
 def main():
+    import logging
+
+    logging.basicConfig(level=logging.INFO, stream=sys.stderr, format="%(message)s")
     p = argparse.ArgumentParser()
     p.add_argument("model")
     p.add_argument("share")
@@ -98,11 +99,30 @@ def main():
     p.add_argument("--pagecache", action="store_true")
     p.add_argument("--nocache", action="store_true")
     p.add_argument("--no-ahead", action="store_true")
+    p.add_argument("--old", help="an expert_offload.py to use instead (A/B)")
+    p.add_argument("--plain", action="store_true", help="no timing patches: tok/s only")
+    p.add_argument("--mtp", type=int, help="draft tokens from the model's MTP head (default: off)")
+    p.add_argument("--resident", type=float, help="experts_resident: budget part for whole layers")
+    p.add_argument("--layers", help="layers_on_disk share (dense carousel)")
+    p.add_argument("--decode-tokens", type=int, help="override _DECODE_TOKENS (0: decode on a stack too)")
     p.add_argument("--out")
     a = p.parse_args()
 
+    global eo
+    if a.old:
+        import importlib.util
+        import mlx_lm
+
+        spec = importlib.util.spec_from_file_location("mlx_lm.expert_offload", a.old)
+        eo = importlib.util.module_from_spec(spec)
+        sys.modules["mlx_lm.expert_offload"] = eo
+        spec.loader.exec_module(eo)
+        mlx_lm.expert_offload = eo
+    if a.decode_tokens is not None:
+        eo._DECODE_TOKENS = a.decode_tokens
     before = machine()
-    instrument(a.pagecache)
+    if not a.plain:
+        instrument(a.pagecache)
     if hasattr(eo, "_link_read_ahead"):
         init, off = eo._Reader.__init__, eo.offload_experts
         if a.nocache:
@@ -114,7 +134,11 @@ def main():
                 return off(model, path, share, read_ahead=False, page_cache=page_cache)
 
             eo.offload_experts = no_ahead
-    config = {} if a.share == "full" else {"experts_on_disk": float(a.share)}
+    config = {} if a.share in ("full", "none") else {"experts_on_disk": a.share if a.share == "auto" else float(a.share)}
+    if a.resident is not None:
+        config["experts_resident"] = a.resident
+    if a.layers is not None:
+        config["layers_on_disk"] = a.layers if a.layers == "auto" else float(a.layers)
     t0 = time.perf_counter()
     model, tok = load(a.model, model_config=config)
     load_s = time.perf_counter() - t0
@@ -123,7 +147,7 @@ def main():
 
     text, last = [], None
     marks = {}
-    for i, r in enumerate(stream_generate(model, tok, prompt, max_tokens=a.tokens, sampler=make_sampler(0.0), num_draft_tokens=0)):
+    for i, r in enumerate(stream_generate(model, tok, prompt, max_tokens=a.tokens, sampler=make_sampler(0.0), num_draft_tokens=a.mtp or 0)):
         if i == 0:
             mx.synchronize()
             marks = dict(T)
@@ -151,7 +175,6 @@ def main():
             "moe_layers": round(1000 * dec["moe_s"] / n, 1),
             "read_thread_sum": round(1000 * dec["read_s"] / n, 1),
             "arrays": round(1000 * dec["arrays_s"] / n, 1),
-            "sync_wait": round(1000 * dec["sync_s"] / n, 1),
             "experts_wall": round(1000 * dec["experts_s"] / n, 1),
         },
         "read_mb_per_token": round(dec["read_bytes"] / n / 1e6, 1),
@@ -159,7 +182,7 @@ def main():
         "offloaded_layers": len(stores),
         "read_ahead_layers": sum(1 for _, m in model.named_modules() if getattr(m, "_read_ahead", None)),
         "store_stats": dict(sum((getattr(s, "stats", None) or __import__("collections").Counter() for s in stores), __import__("collections").Counter())),
-        "flags": {"nocache": a.nocache, "no_ahead": a.no_ahead},
+        "flags": {"nocache": a.nocache, "no_ahead": a.no_ahead, "old": bool(a.old), "plain": a.plain, "decode_tokens": a.decode_tokens, "resident": a.resident, "mtp": a.mtp, "layers": a.layers},
         "text": "".join(text),
         "before": before,
         "after": machine(),
