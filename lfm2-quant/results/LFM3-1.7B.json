@@ -1,0 +1,51 @@
+{
+  "bf16": {
+    "model": "/workspace/hf/hub/models--LiquidAI--LFM3-1.7B/snapshots/f382538cba9c99c6706a608e91c567c7b530b751",
+    "size_gb": 3.458,
+    "answer": "We need to write a Python function that checks whether a number is prime. The user says \"Code only.\" So we should output just the code, no extra explanation. We need to implement a function, likely named `is_prime` or similar. We'll write a standard efficient primality test. For small numbers, simple trial division up to sqrt(n) works. We'll handle edge cases: numbers less than 2 are not prime. Also handle negative numbers? Typically prime numbers are positive integers greater than 1. So return False for n <= 1. For n=2, return True. For even numbers >2, return False. Then check odd divisors up to sqrt(n). We'll implement.\n\nLet's write:\n\n```python\ndef is_prime(n):\n    if n <= 1:\n        return False\n    if n == 2:\n        return True\n    if n % 2 == 0:\n        return False\n    i = 3\n    while",
+    "tok_s": 15.6,
+    "ppl_text": 28.827961182973393,
+    "ppl_code": 4.936122782671566,
+    "peak_gb": 4.21,
+    "passed": true
+  },
+  "baseline": {
+    "model": "LiquidAI/LFM3-1.7B-MLX-4bit",
+    "size_gb": 0.973,
+    "answer": "We need to write a Python function that checks whether a number is prime. The user says \"Code only.\" So we should output just the function code, no extra explanation. We need to be careful about edge cases: numbers less than 2 are not prime. Also handle negative numbers and 0, 1. Typically prime numbers are integers greater than 1. So we can return False for n < 2. For n = 2, return True. For even numbers >2, return False. Then check odd divisors up to sqrt(n). We'll implement using int(math.sqrt(n)) + 1. We'll need to import math. Or we can do without math by using i*i <= n. But using math is fine. We'll write the function as def is_prime(n): ... \n\nLet's write it concisely.\n\nWe should consider that the input might be a non-integer? The problem says \"a number\". Usually prime is defined for integers. We can assume",
+    "tok_s": 3.3,
+    "ppl_text": 41.707000129700674,
+    "ppl_code": 5.5591165920281105,
+    "peak_gb": 1.75,
+    "ppl_text_ratio": 1.4467551092143833,
+    "ppl_code_ratio": 1.1262111654806453,
+    "max_ppl_ratio": 100.0,
+    "passed": true
+  },
+  "lfm3-1.7b": {
+    "model": "/workspace/LFM3-1.7B-gptq-mlx-jang",
+    "size_gb": 1.217,
+    "answer": "We need to write a Python function that checks whether a number is prime. The user says \"Code only.\" So we should output just the function code, no extra explanation. But we need to be careful: \"Code only\" means we should only provide the code, no surrounding text. So I'll output the function definition.\n\nWe need to implement a function, say `is_prime(n)`. Typically, we handle edge cases: numbers less than 2 are not prime. For 2, it's prime. For even numbers >2, not prime. Then check odd divisors up to sqrt(n). We'll write efficient code.\n\nLet's write:\n\n```python\ndef is_prime(n):\n    if n < 2:\n        return False\n    if n == 2:\n        return True\n    if n % 2 == 0:\n        return False\n    for i in range(3, int(n**0.5) + 1, 2):\n        if",
+    "tok_s": 2.7,
+    "ppl_text": 30.823504380125684,
+    "ppl_code": 5.0823407674887635,
+    "peak_gb": 2.0,
+    "ppl_text_ratio": 1.0692224880034498,
+    "ppl_code_ratio": 1.0296220315528821,
+    "max_ppl_ratio": 1.1,
+    "passed": true
+  },
+  "lfm3-1.7b group 32 (not published)": {
+    "model": "/workspace/exp32/LFM3-1.7B-gptq-mlx-jang",
+    "size_gb": 1.325,
+    "answer": "We need to write a Python function that checks whether a number is prime. The user says \"Code only.\" So we should output just the code, no extra explanation. We'll write a function named `is_prime` or similar. Typically, we handle edge cases: numbers less than 2 are not prime. For numbers >=2, check divisibility up to sqrt(n). We'll implement efficiently.\n\nLet's produce:\n\n```python\ndef is_prime(n):\n    if n < 2:\n        return False\n    if n == 2:\n        return True\n    if n % 2 == 0:\n        return False\n    limit = int(n**0.5) + 1\n    for i in range(3, limit, 2):\n        if n % i == 0:\n            return False\n    return True\n```\n\nThat's standard. Could also handle negative numbers. The above handles n<2 false. For n=2 returns True. For even",
+    "tok_s": 85.7,
+    "ppl_text": 30.50297568813096,
+    "ppl_code": 5.08294801857452,
+    "peak_gb": 2.07,
+    "ppl_text_ratio": 1.058103814367104,
+    "ppl_code_ratio": 1.0297450534290575,
+    "max_ppl_ratio": 1.1,
+    "passed": true
+  }
+}
