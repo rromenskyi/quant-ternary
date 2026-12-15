@@ -28,6 +28,7 @@ import convert_mlx  # noqa: E402
 # switch_mlp); lfm2 (dense) keeps w1 / w3 / w2.
 MLX_COMPONENTS = {
     "self_attn.q_proj": "attn", "self_attn.k_proj": "attn", "self_attn.v_proj": "attn", "self_attn.out_proj": "attn",
+    "self_attn.o_proj": "attn", "self_attn.gate_proj": "attn",  # lfm3
     "conv.in_proj": "conv", "conv.out_proj": "conv",
     "feed_forward.w1": "mlp", "feed_forward.w3": "mlp", "feed_forward.w2": "mlp",
     "feed_forward.gate_proj": "mlp", "feed_forward.up_proj": "mlp", "feed_forward.down_proj": "mlp",

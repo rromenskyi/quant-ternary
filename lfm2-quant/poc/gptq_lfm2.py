@@ -1,12 +1,13 @@
-"""GPTQ calibration of an LFM2 / LFM2.5 checkpoint (Liquid AI) -- dense
-(`lfm2`, e.g. LFM2.5-1.2B, 2.6B) or mixture-of-experts (`lfm2_moe`,
-LFM2.5-8B-A1B) -- with a per-component bit recipe ("JANG"), on MLX's
+"""GPTQ calibration of an LFM2 / LFM2.5 / LFM3 checkpoint (Liquid AI) -- dense
+(`lfm2`, e.g. LFM2.5-1.2B, 2.6B; `lfm3`, LFM3-1.7B and the LFM3-VL-2B
+decoder) or mixture-of-experts (`lfm2_moe`, LFM2.5-8B-A1B) -- with a per-component bit recipe ("JANG"), on MLX's
 affine grid. Same method as qwen35-quant/poc/gptq_qwen35.py (whose helpers
 it uses): layer by layer, the model in CPU memory, one layer on the GPU,
 activations carried from the quantized layers before.
 
 Components (module suffix within a decoder layer -> recipe key):
   self_attn.{q,k,v,out}_proj                attn     (6 of 24 layers)
+  self_attn.{q,k,v,o,gate}_proj             attn     (LFM3: o_proj, plus the per-head output gate)
   conv.{in,out}_proj                        conv     (gated short convolution)
   feed_forward.{w1,w3,w2}                   mlp      (dense layers)
   feed_forward.experts.{gate_up,down}_proj  experts_gate_up / experts_down
@@ -44,12 +45,14 @@ from gptq import gptq_nbit  # noqa: E402  (on sys.path through gptq_qwen35)
 
 COMPONENTS = {
     "self_attn.q_proj": "attn", "self_attn.k_proj": "attn", "self_attn.v_proj": "attn", "self_attn.out_proj": "attn",
+    "self_attn.o_proj": "attn", "self_attn.gate_proj": "attn",
     "conv.in_proj": "conv", "conv.out_proj": "conv",
     "feed_forward.w1": "mlp", "feed_forward.w3": "mlp", "feed_forward.w2": "mlp",
     "feed_forward.experts.gate_up_proj": "experts_gate_up", "feed_forward.experts.down_proj": "experts_down",
 }
+# Each block needs every listed module, the output projection under either name.
 EXPECTED = {
-    "self_attn": ["self_attn.q_proj", "self_attn.k_proj", "self_attn.v_proj", "self_attn.out_proj"],
+    "self_attn": ["self_attn.q_proj", "self_attn.k_proj", "self_attn.v_proj", ("self_attn.out_proj", "self_attn.o_proj")],
     "conv": ["conv.in_proj", "conv.out_proj"],
 }
 
@@ -67,8 +70,9 @@ def calibrate_layer(layer, hidden, kwargs, recipe, args) -> dict[str, torch.Tens
     if not {"self_attn", "conv"} & names:
         raise SystemExit(f"no self_attn or conv block in the layer: {sorted(names)[:12]}")
     for block, expected in EXPECTED.items():
-        if block in names and set(expected) - set(targets):
-            raise SystemExit(f"{block}: no {sorted(set(expected) - set(targets))}")
+        missing = [e for e in expected if not set(e if isinstance(e, tuple) else (e,)) & set(targets)]
+        if block in names and missing:
+            raise SystemExit(f"{block}: no {missing}")
     experts = getattr(layer.feed_forward, "experts", None)
     if experts is None and not {"feed_forward.w1", "feed_forward.w2", "feed_forward.w3"} <= set(targets):
         raise SystemExit(f"feed_forward is neither experts nor w1/w2/w3: {sorted(names)}")
@@ -149,6 +153,8 @@ def main() -> None:
                     help="transformers class to load with (AutoModelForImageTextToText for lfm2_vl)")
     ap.add_argument("--text-module", default="model",
                     help="attribute path of the decoder (model.language_model for lfm2_vl)")
+    ap.add_argument("--trust-remote-code", action="store_true",
+                    help="load the checkpoint's own modeling code (LFM3 ships it)")
     ap.add_argument("--prefix", default="model.layers",
                     help="checkpoint name prefix of the decoder layers (model.language_model.layers for lfm2_vl)")
     args = ap.parse_args()
@@ -157,9 +163,10 @@ def main() -> None:
     work = Path(args.work)
     (work / "layers").mkdir(parents=True, exist_ok=True)
 
-    tok = AutoTokenizer.from_pretrained(args.model)
+    tok = AutoTokenizer.from_pretrained(args.model, trust_remote_code=args.trust_remote_code)
     auto = getattr(transformers, args.auto_class)
-    model = auto.from_pretrained(args.model, dtype=torch.bfloat16).eval()  # CPU memory
+    model = auto.from_pretrained(args.model, dtype=torch.bfloat16,
+                                 trust_remote_code=args.trust_remote_code).eval()  # CPU memory
     lm = model
     for name in args.text_module.split("."):
         lm = getattr(lm, name)

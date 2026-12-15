@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # GGUF pipeline for Liquid AI LFM2.5 dense checkpoints (1.2B-Instruct,
-# 1.2B-Thinking, 2.6B) on a CUDA pod: imatrix on a broad corpus, plus a
+# 1.2B-Thinking, 2.6B) and LFM3 (1.7B; VL-2B with an mmproj) on a CUDA pod: imatrix on a broad corpus, plus a
 # JANG-style per-tensor recipe mirroring the MLX GPTQ releases' bit split
 # (attn=8, shortconv=6, mlp=4 -- see lfm2-quant/docs/FINDINGS.md) expressed
 # as llama-quantize --tensor-type overrides instead of GPTQ codes.
@@ -52,7 +52,23 @@ PARAMETER repeat_penalty 1.05"
 PARAMETER top_k 50
 PARAMETER repeat_penalty 1.05"
     ;;
-  *) echo "VARIANT must be lfm2-2.6b, lfm2-1.2b-instruct or lfm2-1.2b-thinking" >&2; exit 2 ;;
+  lfm3-1.7b)
+    MODEL_ID="${MODEL_ID:-LiquidAI/LFM3-1.7B}"
+    HF_REPO="${HF_REPO:-roman220220/LFM3-1.7B-GGUF-jang-imatrix}"
+    OLLAMA_PARAMS="temperature 0.1
+PARAMETER top_k 50
+PARAMETER repeat_penalty 1.1"
+    ;;
+  lfm3-vl-2b)
+    # Text GGUF of the decoder + the vision tower and projector as an mmproj.
+    MODEL_ID="${MODEL_ID:-LiquidAI/LFM3-VL-2B}"
+    HF_REPO="${HF_REPO:-roman220220/LFM3-VL-2B-GGUF-jang-imatrix}"
+    OLLAMA_PARAMS="temperature 0.1
+PARAMETER top_k 50
+PARAMETER repeat_penalty 1.1"
+    MMPROJ=1
+    ;;
+  *) echo "VARIANT must be lfm2-2.6b, lfm2-1.2b-instruct, lfm2-1.2b-thinking, lfm3-1.7b or lfm3-vl-2b" >&2; exit 2 ;;
 esac
 NAME="${HF_REPO#*/}"
 WORK_NAME="${MODEL_ID##*/}"
@@ -67,6 +83,8 @@ PPL_TEST="${PPL_TEST:-$WORK/wikitext-2-raw/wiki.test.raw}"
 BASE_QUANT="${BASE_QUANT:-Q4_K_M}"   # llama-quantize base preset (MLP/FFN)
 ATTN_TYPE="${ATTN_TYPE:-Q8_0}"       # full-attention layers + embeddings: few, sensitive
 CONV_TYPE="${CONV_TYPE:-Q6_K}"       # gated short convolution in/out projections: most layers
+MMPROJ="${MMPROJ:-0}"
+MMPROJ_TYPE="${MMPROJ_TYPE:-q8_0}"   # vision tower + projector (the converter keeps its small tensors f32/f16)
 RUN_TAG="${RUN_TAG:-jang}"
 TEXT_GGUF="$OUT_DIR/${WORK_NAME,,}-${RUN_TAG}.gguf"
 
@@ -112,10 +130,19 @@ fi
 if [ -f "$TEXT_GGUF" ]; then skip_step quantize "$TEXT_GGUF exists"; else
   TT=(--tensor-type "attn_q=$ATTN_TYPE" --tensor-type "attn_k=$ATTN_TYPE"
       --tensor-type "attn_v=$ATTN_TYPE" --tensor-type "attn_output=$ATTN_TYPE"
+      --tensor-type "attn_gate=$ATTN_TYPE"
       --tensor-type "token_embd=$ATTN_TYPE" --tensor-type "output\\.weight=$ATTN_TYPE"
       --tensor-type "shortconv\\.in_proj=$CONV_TYPE" --tensor-type "shortconv\\.out_proj=$CONV_TYPE")
   run_step quantize "llama-quantize $BASE_QUANT (attn/embed $ATTN_TYPE, shortconv $CONV_TYPE)" \
     "$BIN/llama-quantize" --imatrix "$IMATRIX" "${TT[@]}" "$F16" "$TEXT_GGUF" "$BASE_QUANT" 32
+fi
+
+# --- mmproj (VL): vision tower + projector straight from the checkpoint -------
+MMPROJ_GGUF="$OUT_DIR/mmproj-${WORK_NAME}-${MMPROJ_TYPE^^}.gguf"
+if [ "$MMPROJ" != 1 ]; then skip_step mmproj "text-only model"
+elif [ -f "$MMPROJ_GGUF" ]; then skip_step mmproj "$MMPROJ_GGUF exists"; else
+  run_step mmproj "convert_hf_to_gguf --mmproj ($MMPROJ_TYPE)" \
+    python3 "$LLAMA/convert_hf_to_gguf.py" "$SNAPSHOT" --mmproj --outfile "$MMPROJ_GGUF" --outtype "$MMPROJ_TYPE"
 fi
 
 # --- perplexity (quality record: quant vs F16) -------------------------------
@@ -187,6 +214,34 @@ PY
   return "$rc"
 }
 run_step smoke "llama-server --jinja: chat reply, no control-token leak" gguf_smoke
+
+# --- vision smoke (VL): a drawn number must be read back ---------------------
+vl_smoke () {
+  local img="$WORK/vl_smoke_47.png"
+  python3 - "$img" <<'PY'
+import sys
+from PIL import Image, ImageDraw, ImageFont
+im = Image.new("RGB", (512, 384), "white")
+d = ImageDraw.Draw(im)
+d.ellipse((40, 60, 200, 220), fill="red")
+try:
+    font = ImageFont.truetype("DejaVuSans-Bold.ttf", 140)
+except OSError:
+    font = ImageFont.load_default(size=140)
+d.text((250, 110), "47", fill="black", font=font)
+im.save(sys.argv[1])
+PY
+  local out
+  out="$("$BIN/llama-mtmd-cli" -m "$TEXT_GGUF" --mmproj "$MMPROJ_GGUF" --image "$img" -ngl "$NGL" --temp 0 -n 64 \
+    -p "What number is written in the image, and what colour is the circle? Answer briefly." 2>/dev/null)"
+  echo "reply: $out"
+  echo "$out" | grep -q "47" && echo "$out" | grep -qi "red" && echo VL_SMOKE_PASSED
+}
+if [ "$MMPROJ" = 1 ]; then
+  run_step vl_smoke "llama-mtmd-cli: read a drawn number and colour" bash -c "$(declare -f vl_smoke); WORK='$WORK' BIN='$BIN' TEXT_GGUF='$TEXT_GGUF' MMPROJ_GGUF='$MMPROJ_GGUF' NGL='$NGL'; vl_smoke | tee /dev/stderr | grep -q VL_SMOKE_PASSED"
+else
+  skip_step vl_smoke "text-only model"
+fi
 
 # --- card + publish ----------------------------------------------------------
 if [ -f "$CARD" ]; then

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# GPTQ -> MLX (JANG) pipeline for Liquid AI LFM2 / LFM2.5 checkpoints, dense
-# (lfm2) or mixture-of-experts (lfm2_moe). Runs on a rented CUDA pod:
+# GPTQ -> MLX (JANG) pipeline for Liquid AI LFM2 / LFM2.5 / LFM3 checkpoints,
+# dense (lfm2, lfm3) or mixture-of-experts (lfm2_moe). Runs on a rented CUDA pod:
 # calibration needs torch + CUDA, the MLX conversion and perplexity run on
 # the same pod via mlx[cuda]. Resumable: re-run after an interruption and
 # finished steps are skipped (calibration resumes at the next layer).
@@ -78,7 +78,25 @@ case "$VARIANT" in
     BASELINE_REPO="${BASELINE_REPO:-}"   # no MLX build exists
     VISION="${VISION:-1}"
     ;;
-  *) echo "VARIANT must be lfm2-8b, lfm2-8b-small, lfm2-8b-q4, lfm2-2.6b, lfm2-1.2b-instruct, lfm2-1.2b-thinking or lfm2-vl-3b (or add a preset)" >&2; exit 2 ;;
+  lfm3-1.7b)
+    # LFM3: the attention layers gain a per-head output gate and sliding windows;
+    # the checkpoint ships its own modeling code (TRUST_REMOTE=1).
+    MODEL_ID="${MODEL_ID:-LiquidAI/LFM3-1.7B}"
+    RECIPE="${RECIPE:-attn=8,conv=6,mlp=4}"
+    HF_REPO="${HF_REPO:-roman220220/LFM3-1.7B-gptq-mlx-jang}"
+    BASELINE_REPO="${BASELINE_REPO:-LiquidAI/LFM3-1.7B-MLX-4bit}"
+    TRUST_REMOTE="${TRUST_REMOTE:-1}"
+    ;;
+  lfm3-vl-2b)
+    # LFM3-1.7B-like decoder + LFM3-VL vision tower (conv + attention, 8-bit RTN) + projector.
+    MODEL_ID="${MODEL_ID:-LiquidAI/LFM3-VL-2B}"
+    RECIPE="${RECIPE:-attn=8,conv=6,mlp=4}"
+    HF_REPO="${HF_REPO:-roman220220/LFM3-VL-2B-gptq-mlx-jang}"
+    BASELINE_REPO="${BASELINE_REPO:-LiquidAI/LFM3-VL-2B-MLX-4bit}"
+    TRUST_REMOTE="${TRUST_REMOTE:-1}"
+    VISION="${VISION:-1}"
+    ;;
+  *) echo "VARIANT must be lfm2-8b, lfm2-8b-small, lfm2-8b-q4, lfm2-2.6b, lfm2-1.2b-instruct, lfm2-1.2b-thinking, lfm2-vl-3b, lfm3-1.7b or lfm3-vl-2b (or add a preset)" >&2; exit 2 ;;
 esac
 # Vision-language checkpoints (lfm2_vl): where the decoder is, and the
 # vision tower's bits. Text models keep the defaults.
@@ -94,6 +112,8 @@ TEXT_MODULE="${TEXT_MODULE:-model}"
 LAYER_PREFIX="${LAYER_PREFIX:-model.layers}"
 MLX_PREFIX="${MLX_PREFIX:-model.layers}"
 VISION_BITS="${VISION_BITS:-8}"
+TRUST_REMOTE="${TRUST_REMOTE:-0}"
+TRUST_FLAG=(); [ "$TRUST_REMOTE" = 1 ] && TRUST_FLAG=(--trust-remote-code)
 NAME="${HF_REPO#*/}"
 CARD="${CARD:-$HERE/../cards/$NAME.md}"
 DATA="$WORK/data"
@@ -173,7 +193,7 @@ if [ -s "$GPTQ/progress.json" ] && python3 -c "import json,sys; p=json.load(open
 else
   run_step calibrate "GPTQ $RECIPE (group $GROUP_SIZE)" \
     python3 "$HERE/gptq_lfm2.py" --model "$SNAPSHOT" --work "$GPTQ" --recipe "$RECIPE" \
-      --auto-class "$AUTO_CLASS" --text-module "$TEXT_MODULE" --prefix "$LAYER_PREFIX" \
+      --auto-class "$AUTO_CLASS" --text-module "$TEXT_MODULE" --prefix "$LAYER_PREFIX" "${TRUST_FLAG[@]}" \
       --group-size "$GROUP_SIZE" --calib-chunks "$CALIB_CHUNKS" \
       --calib "wikitext:$DATA/wiki.train.raw" --calib "code:$DATA/code.txt"
 fi
