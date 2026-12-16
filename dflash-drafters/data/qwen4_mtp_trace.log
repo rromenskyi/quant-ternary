@@ -1,0 +1,17 @@
+[start] level 78% active 0.00 GB cache 0.00 GB footprint 69 MB
+2026-12-15 19:35:19,265 Lookup tables read from their files: model.layers.1.ple.ple_embedding.ngram_embedding.15, model.layers.1.ple.ple_embedding.ngram_embedding.14, model.layers.1.ple.ple_embedding.ngram_embedding.13, model.layers.1.ple.ple_embedding.ngram_embedding.12, model.layers.1.ple.ple_embedding.ngram_embedding.11, model.layers.1.ple.ple_embedding.ngram_embedding.10, model.layers.1.ple.ple_embedding.ngram_embedding.9, model.layers.1.ple.ple_embedding.ngram_embedding.8, model.layers.1.ple.ple_embedding.ngram_embedding.7, model.layers.1.ple.ple_embedding.ngram_embedding.6, model.layers.1.ple.ple_embedding.ngram_embedding.5, model.layers.1.ple.ple_embedding.ngram_embedding.4, model.layers.1.ple.ple_embedding.ngram_embedding.3, model.layers.1.ple.ple_embedding.ngram_embedding.2, model.layers.1.ple.ple_embedding.ngram_embedding.1, model.layers.1.ple.ple_embedding.ngram_embedding.0
+2026-12-15 19:35:19,913 Experts on disk: 41 MoE layers, 92 expert slots each (as free memory allows: 6.4 GB), 39 read ahead by router guess, reads past the file cache
+[built lazy] level 79% active 6.35 GB cache 0.00 GB footprint 6754 MB
+largest params: [('model.embed_tokens.weight', 0.47), ('lm_head.weight', 0.47), ('mtp.layers.0.mlp.switch_mlp.up_proj.weight', 0.09), ('mtp.layers.0.mlp.switch_mlp.gate_proj.weight', 0.09), ('mtp.layers.0.mlp.switch_mlp.down_proj.weight', 0.09), ('model.layers.9.mlp.switch_mlp.up_proj.weight', 0.04)]
+[trace] level 79% active 7.37 GB cache 0.00 GB footprint 7080 MB
+[params evaluated] level 73% active 9.83 GB cache 0.00 GB footprint 10 GB
+[trace] level 30% active 9.88 GB cache 0.21 GB footprint 10 GB
+[token 1] level 30% active 9.90 GB cache 0.05 GB footprint 10 GB
+[token 3] level 29% active 9.97 GB cache 0.05 GB footprint 10 GB
+[token 6] level 30% active 9.97 GB cache 0.05 GB footprint 10 GB
+[trace] level 30% active 9.91 GB cache 0.11 GB footprint 10 GB
+[token 10] level 30% active 9.97 GB cache 0.05 GB footprint 10 GB
+[token 20] level 29% active 9.97 GB cache 0.05 GB footprint 10 GB
+[trace] level 29% active 9.97 GB cache 0.05 GB footprint 10 GB
+[token 30] level 29% active 9.97 GB cache 0.05 GB footprint 10 GB
+decode tps 6.4 prompt tps 10.7 'ji'

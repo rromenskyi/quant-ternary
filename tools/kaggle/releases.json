@@ -180,6 +180,12 @@
   "license": "MIT"
  },
  {
+  "hf": "roman220220/Ornith-1.5-35B-A3B-DFlash2-mlx",
+  "model": "ornith-1-5-35b-a3b-ipsupport",
+  "framework": "other",
+  "variation": "mlx-dflash2-drafter"
+ },
+ {
   "hf": "roman220220/chatterbox-multilingual-v3-mlx-8bit",
   "model": "chatterbox-multilingual-v3-ipsupport",
   "framework": "other",
