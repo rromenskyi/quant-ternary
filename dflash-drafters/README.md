@@ -57,8 +57,34 @@ layers output 4 hyper-connection streams (8192). Accepted drafts per verify
 | layer outputs (ids as given) | 1.28 | 1.59 |
 | layer inputs (ids - 1) | 1.52 | 1.81 |
 
-None is near Ornith's ~3; the capture point it was trained on (sglang) is
-unknown. Not shipped.
+None is near Ornith's ~3.
+
+### What sglang captures (read at the drafter's commit c19e9c7)
+
+- `spec_aux_hidden_state.py`: "the Muse target captures before each
+  layer" — sglang targets capture the hidden state at the *input* of each
+  listed layer (only Muse drafts get their ids shifted by one).
+- Qwen4's layers (`models/qwen4_exp.py`) don't pass the capture into
+  their boundary; a layer's input there is 4 hyper-connection streams, and
+  the only 2048-wide state is what a hyper-connection mixes for the next
+  sub-block.
+
+Tried in MLX (`scripts/q4mix.py`, the mixed output of a layer's
+`attn_hyper_connection` / `mlp_hyper_connection`, 7-token block, 80 tokens):
+
+| state | accepted drafts per verify |
+|---|---|
+| attention mix of layer id | 1.33 |
+| **attention mix of layer id + 1** | **2.29** |
+| attention mix of layer id + 2 | 0.93 |
+| MLP mix of layer id / id + 1 | 1.03 / 1.08 |
+
+The attention mix of the next layer (the mixed input right after the listed
+layer) is clearly the closest. With it, Qwen4 with experts on disk and the
+adaptive block (`scripts/q4speed.py`, 150 tokens, two rounds): DFlash 2
+4.3 / 3.0 tok/s, its own MTP head 4.6 / 6.7. Verifying a block reads many
+experts and n-gram rows; at 2.3 accepted it doesn't pay. Not shipped: Qwen4
+keeps its MTP head.
 
 ## Scripts and data
 

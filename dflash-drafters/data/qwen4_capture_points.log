@@ -1,0 +1,7 @@
+shift 0 attn-mix input: mean accepted 1.33 iterations 33
+shift 1 attn-mix input: mean accepted 2.29 iterations 24
+shift 0 mlp mix: mean accepted 1.03 iterations 39
+shift 1 mlp mix: mean accepted 1.08 iterations 38
+shift 2 attn mix: mean accepted 0.93 iterations 41
+adaptive dflash tok/s 4.3 drafted 96 of 150
+adaptive dflash tok/s 2.99 drafted 66 of 150
