@@ -71,9 +71,17 @@ plain in-memory Ornith measured anywhere from 14 to 33 tok/s across
 batches. Compare within a table row, not across tables.
 
 Greedy output is the same text as the in-memory model in every run without
-MTP. With MTP and less than all experts kept, the text differs from the
-in-memory one after ~25 tokens; the released 0b4c566 code does the same, and
-1.0 + MTP matches. Not resolved.
+MTP. With MTP and less than all experts kept, the text differs (Ornith,
+first at token 54, where the in-memory top two logits are 22.125 and 21.5).
+Not from offloading: at that point a 1-token and a 2-token (verify) step
+both pick the in-memory token (`verify_step.py`), and FrogNano fully in
+memory also differs with MTP from greedy without it (token 131 of the code
+prompt, `gen_ids.py`). MTP in the fork isn't bit-exact against plain greedy
+decoding; a separate question.
+
+Prefill of a 2547-token prompt at 25%: 0b4c566 122/161 tok/s, new 129/150
+(two rounds, `data/prefill_long.jsonl`): no regression; decode 4.3-5.3 vs
+6.4-7.7.
 
 Tried and dropped:
 - Whole MoE layers kept as they are, the rest offloaded (fewer syncs):
@@ -101,9 +109,14 @@ Tried and dropped:
   first MoE layer; resized only on a real change (down by 15%+ or under
   pressure; up by 25%+ at most every 30 s), old slots released with
   `mx.clear_cache()`. A model that fits loads as it is.
-- Seen working: with two offloaded servers started one after the other, the
-  first shrank from 127 to 5 slots per layer as the second loaded, and the
-  second took 5.
+- A first server run shrank 127 -> 95 -> 54 -> 7 -> 5 slots on its own: MLX's
+  buffer cache (old slots, temporaries) counted as taken memory, each
+  shrink freed more into it. Fixed: MLX's cache counts as free, resizes
+  release with `mx.clear_cache()`, shrinking under pressure at most every
+  5 s, never under 2 x top-k slots.
+- After the fix, a 3 GB ballast taken mid-generation (`server_ballast.log`):
+  172 slots -> 125 -> 106 while held, 155 thirty seconds after release;
+  1500 tokens at 9.3 tok/s, swap flat.
 - Ornith with 12.6 GB spare: 158 of 256 slots (6.8 GB), 9.6 tok/s; through
   `mlx_lm.server --experts-on-disk auto --layers-on-disk auto` with MTP:
   112 slots, 9.3-11 tok/s, swap went down during the run.
@@ -121,7 +134,9 @@ three layer-sized arrays, two layers ahead. Memory stays flat over a run
 | Qwen3.8-27B 4-bit | 15 GB | 32 of 64 (share 0.5) | 9.97 GB active, 11 GB footprint | 0.78 |
 | Muse Glimmer 30B VL | 20 GB (> 19.07 GB GPU limit) | 36 of 52 (auto) | 10.35 GB | 0.44 |
 
-Muse Glimmer did not run on this Mac before. Bound by reading ~13 GB a token
+Greedy token ids match the in-memory model for FrogNano-4B (qwen3_5:
+hybrid, cache passed positionally) with half and with all of its layers on
+disk (60 tokens). Muse Glimmer did not run on this Mac before. Bound by reading ~13 GB a token
 at ~6 GB/s; nothing in MLX projects streams dense layers to compare with.
 
 ## 6. Scripts and data
