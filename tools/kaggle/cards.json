@@ -62,7 +62,7 @@
  "ornith-1-5-35b-a3b-ipsupport": {
   "title": "Ornith 1.5 35B-A3B \u2014 IPSupport GPTQ JANG MLX",
   "subtitle": "MoE in 17 GB, or 14 GB for smaller Macs",
-  "description": "Ornith 1.5 35B-A3B for MLX: GPTQ with a JANG bit map by component role. `mlx-gptq-jang`: 17 GB; `mlx-gptq-jang-small`: 14 GB for smaller memory budgets.\n\nEach variation's overview is its Hugging Face model card; the license is the base model's (see each card).\n\n---\n**IPSupport LLC** \u00b7 [ipsupport.us](https://www.ipsupport.us) \u00b7 all our releases: [huggingface.co/roman220220](https://huggingface.co/roman220220) \u00b7 how we quantize: [whitepaper](https://github.com/rromenskyi/quant-ternary/blob/main/IPSupport-quantization-whitepaper.pdf) \u00b7 run MLX builds on a Mac with [LLMTray](https://www.ipsupport.us/llmtray/)."
+  "description": "Ornith 1.5 35B-A3B for MLX: GPTQ with a JANG bit map by component role. `mlx-gptq-jang`: 17 GB; `mlx-gptq-jang-small`: 14 GB for smaller memory budgets. `mlx-dflash2-drafter`: the DFlash 2 speculative-decoding drafter (1 GB, Apache 2.0, by jzinno), which LLMTray pairs with the main model for faster decoding.\n\nEach variation's overview is its Hugging Face model card; the license is the base model's (see each card).\n\n---\n**IPSupport LLC** \u00b7 [ipsupport.us](https://www.ipsupport.us) \u00b7 all our releases: [huggingface.co/roman220220](https://huggingface.co/roman220220) \u00b7 how we quantize: [whitepaper](https://github.com/rromenskyi/quant-ternary/blob/main/IPSupport-quantization-whitepaper.pdf) \u00b7 run MLX builds on a Mac with [LLMTray](https://www.ipsupport.us/llmtray/)."
  },
  "chatterbox-multilingual-v3-ipsupport": {
   "title": "Chatterbox Multilingual V3 \u2014 IPSupport 8-bit MLX",
