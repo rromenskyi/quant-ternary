@@ -1,0 +1,8 @@
+streamed layers 36
+[WARNING] Generating with a model that requires 20484 MB which is close to the maximum recommended size of 18186 MB. This can be slow. See the documentation for possible work-arounds: https://github.com/ml-explore/mlx-lm/tree/main#large-models
+step 0 active 10.35 GB cache 0.00 GB peak 10.37 GB footprint 11 GB t 8.9s
+step 5 active 10.35 GB cache 0.00 GB peak 10.37 GB footprint 11 GB t 19.9s
+step 10 active 10.35 GB cache 0.00 GB peak 10.37 GB footprint 11 GB t 31.0s
+step 15 active 10.35 GB cache 0.00 GB peak 10.37 GB footprint 11 GB t 43.2s
+step 20 active 10.35 GB cache 0.00 GB peak 10.37 GB footprint 11 GB t 55.6s
+tok/s 0.44 ''
