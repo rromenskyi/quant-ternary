@@ -101,6 +101,18 @@ def repack_fq4(r: Reader, prefix: str, group_size: int, sdtype) -> dict:
     }
 
 
+def dense_fq4(r: Reader, prefix: str) -> dict:
+    """Meta's dequant formula, to the trained bfloat16 values (bit-exact per
+    packed_quant_config.json): the reference model for the repack."""
+    p = r.get(prefix + ".weight_packed")
+    n, k2 = p.shape
+    q = torch.stack([p & 15, p >> 4], -1).reshape(n, k2 * 2).float()
+    s = r.get(prefix + ".weight_scale").float()
+    o = r.get(prefix + ".weight_offset").float()
+    w = ((q.view(n, -1, 256) + o[..., None]) * s[..., None]).view(n, -1).to(torch.bfloat16)
+    return {"weight": to_mx(w)}
+
+
 def repack_vision_int4(r: Reader, prefix: str, sdtype) -> dict:
     return {
         "weight": pack_codes(r.get(prefix + ".weight_packed")),
@@ -176,8 +188,8 @@ def build_target(args):
         dst = prefix
         if prefix.startswith(lm):
             dst = "model." + prefix[len(lm):]
-        w.add_module(dst, repack_fq4(r, prefix, gs, sdtype))
-    print(f"{len(fq4)} fractional_q4 modules repacked (gs=256 -> {gs})")
+        w.add_module(dst, dense_fq4(r, prefix) if args.dense else repack_fq4(r, prefix, gs, sdtype))
+    print(f"{len(fq4)} fractional_q4 modules " + ("dequantized to bf16" if args.dense else f"repacked (gs=256 -> {gs})"))
 
     # unquantized language-model tensors (norms)
     for k in names:
@@ -216,8 +228,9 @@ def build_target(args):
         config.pop("video_token_id", None)
 
     index = w.finish()
-    config["quantization"] = quant
-    config["quantization_config"] = quant
+    if not args.dense:
+        config["quantization"] = quant
+        config["quantization_config"] = quant
     config["torch_dtype"] = "bfloat16"
     json.dump(config, open(out / "config.json", "w"), indent=2)
     for f in TEXT_FILES:
@@ -299,6 +312,7 @@ def main():
     ap.add_argument("--vision", default="meta", choices=["meta", "bf16", "none"])
     ap.add_argument("--vision-bits", type=int, default=8)
     ap.add_argument("--vision-group-size", type=int, default=32)
+    ap.add_argument("--dense", action="store_true", help="dequantize the language model to bf16 (reference)")
     ap.add_argument("--drafter")
     ap.add_argument("--drafter-out")
     args = ap.parse_args()
