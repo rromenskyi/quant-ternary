@@ -398,5 +398,26 @@
   "framework": "gguf",
   "variation": "jang-imatrix",
   "license": "Other"
+ },
+ {
+  "hf": "roman220220/Muse-Glimmer-1.5-30B-qad-mlx-jang",
+  "model": "muse-glimmer-1-5-30b-ipsupport",
+  "framework": "other",
+  "variation": "mlx-qad-jang",
+  "license": "Apache 2.0"
+ },
+ {
+  "hf": "roman220220/Muse-Glimmer-1.5-30B-DFlash2-mlx",
+  "model": "muse-glimmer-1-5-30b-ipsupport",
+  "framework": "other",
+  "variation": "mlx-dflash2-drafter",
+  "license": "Apache 2.0"
+ },
+ {
+  "hf": "roman220220/Muse-Glimmer-1.5-30B-GGUF-jang-imatrix",
+  "model": "muse-glimmer-1-5-30b-ipsupport",
+  "framework": "gguf",
+  "variation": "jang-imatrix",
+  "license": "Apache 2.0"
  }
 ]
