@@ -54,8 +54,19 @@ branch `glimmer-15`.
   the vision config). Fork commit 8e97903 adds the flag (vLLM #75696 and
   llama.cpp #35153 do the same). transformers 5.27 has no 1.5 vision code,
   so it can't be the reference.
-- Video (2x2 average pool of patch features, frame pairs, 256 tokens /
-  600 frames) is not ported to MLX; llama.cpp master has it.
+- Video (fork commit 45f7ce6, PR #78): frames sampled at 2 fps (at most 600,
+  float64 linspace truncated), paired, each pair encoded on its own, features
+  averaged over 2x2 patch blocks before the pixel shuffle (1.5's
+  video_compression_ratio 4), frames resized so a pair gives at most 256
+  tokens; prompt `<|vid_start|>`, per pair `Time: X.Xs` + its `<|video|>`
+  tokens, `<|vid_frame_separator|>` / `<|vid_end|>` (vLLM #75696). The
+  server takes base64 `video_url` parts (PyAV, else ffmpeg) and caps a
+  request at 16,384 video tokens. On two synthetic videos (12 s of three
+  coloured scenes with a word each; a 6 s frame counter) MLX and llama.cpp
+  with Meta's GGUF + mmproj (and with ours) built prompts of the same length
+  (1064 / 493 tokens) and answered the same (scenes in order with colours,
+  words, starts 0.0 / 4.2 / 8.3 s). A frame pair is encoded together, so a
+  fast counter reads as a blend of two frames in both runtimes.
 - Feature cosine against the BF16 tower in float32 (with the INT4 repo's
   adapter/projection), mean / min over image tokens:
 
@@ -137,6 +148,9 @@ branch `glimmer-15`.
 - The pod image has no `fuser`: `fuser -k PORT` silently did nothing and the
   next llama-server failed to bind, so requests went to the old one. Kill
   servers by PID.
+- The GGUF converter for Mistral 5 Nano took 97 s per 64 experts with torch
+  on 252 threads (a 128-core pod): thousands of small tensors. With
+  `OMP_NUM_THREADS=4` it took 2.4 s; the 60 GB conversion ~8 min.
 - `mlx_lm.server` treats the request's `model` field as a path to load; a
   dummy name returns 404.
 - llama-mtmd-cli needs `--jinja` for this chat template.

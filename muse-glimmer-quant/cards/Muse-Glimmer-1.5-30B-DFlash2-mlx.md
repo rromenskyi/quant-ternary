@@ -61,7 +61,7 @@ Greedy, 400 tokens, MLX on an NVIDIA A100 (not yet timed on a Mac):
 | a 3,224-token prompt (past the window) | 60 % |
 
 Through `mlx_lm.server` with the drafter, 91 of 149 tokens of a tool-calling
-reply came from it. Requests with images decode without the drafter (the
+reply came from it. Requests with images or video decode without the drafter (the
 fork's DFlash doesn't take image embeddings yet).
 
 Greedy output with the drafter matched greedy output without it until a

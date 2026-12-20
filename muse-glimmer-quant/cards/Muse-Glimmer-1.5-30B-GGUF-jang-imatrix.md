@@ -44,7 +44,7 @@ This repo has what that release doesn't:
 | `Muse-Glimmer-1.5-30B-IQ3_S-upgate.gguf` | 13.85 GB | MLP gate / up `IQ3_S`, everything else Meta's exact Q4_K |
 | `Muse-Glimmer-1.5-30B-IQ3_S-mlp.gguf` | 12.93 GB | all MLP `IQ3_S`, everything else Meta's exact Q4_K |
 | `Muse-Glimmer-1.5-30B-IQ3_XXS-mlp.gguf` | 12.28 GB | MLP gate / up `IQ3_XXS`, down `IQ3_S`, everything else Meta's exact Q4_K |
-| `mmproj-Muse-Glimmer-1.5-30B-Q8_0.gguf` | 2.06 GB | vision encoder, 8-bit (images; video not tested) |
+| `mmproj-Muse-Glimmer-1.5-30B-Q8_0.gguf` | 2.06 GB | vision encoder, 8-bit (images and video) |
 | `imatrix-Muse-Glimmer-1.5-30B.gguf` | 27 MB | the importance matrix, for your own builds |
 
 The smaller files are for 16 GB GPUs and machines where 15.7 GB plus context
@@ -78,6 +78,9 @@ Against Meta's Q4_K (the trained model), llama-perplexity, 40 × 1024 tokens:
 
 With this mmproj, both Meta's Q4_K and `IQ3_S-mlp` transcribed two synthetic
 text images exactly (1400×300 and 360×1100) and described a photo correctly.
+On a 12-second test video (three coloured scenes with a word each) it gave the
+same answer as Meta's mmproj: the scenes in order, with their colours, words
+and start times.
 
 ## Usage
 

@@ -90,15 +90,21 @@ mlx_lm.server --model roman220220/Muse-Glimmer-1.5-30B-qad-mlx-jang \
   --draft-model roman220220/Muse-Glimmer-1.5-30B-DFlash2-mlx
 ```
 
-Images go in OpenAI-style `image_url` parts. Reasoning effort is a chat-template
+Images go in OpenAI-style `image_url` parts, videos in `video_url` parts
+(`data:video/mp4;base64,...`). Reasoning effort is a chat-template
 argument (`low`, `medium`, `high`, `xhigh`; default `xhigh`). Read the
 [base model card](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B) for
 the model's scope, tool-calling format and limitations.
 
 ## Notes
 
-- **Video is not supported here.** Glimmer 1.5 also takes video (frame pairs,
-  2×2 pooled features); that path isn't ported to MLX. llama.cpp has it.
+- **Video works** with the fork (PR #78): `video_url` parts with a base64
+  video, decoded with PyAV or ffmpeg; 2 frames per second, frame pairs,
+  2×2-pooled features and per-pair time stamps as in the reference. On two
+  test videos the MLX build and llama.cpp with Meta's GGUF built prompts of
+  the same length and gave the same answers (scene order, colours, words and
+  start times). A request is capped at 16,384 video tokens; longer videos
+  are sampled more sparsely.
 - **Stock mlx-lm reads the image position table in the 1.0 layout** (height
   and width swapped), which degrades images noticeably (feature cosine about
   0.9). Use the fork until this lands upstream.
