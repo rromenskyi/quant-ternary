@@ -1,8 +1,9 @@
 # Mistral 5 Nano (NemoChonk Nano 95B-A7B Preview): findings
 
 Run 2026-12-20 on a RunPod A100 80 GB PCIe (117 GB RAM, 500 GB volume),
-llama.cpp master 3b72f5d. Scripts in `poc/`: `conv.sh` (GGUF), `mmproj.sh`
-(vision), `nano_pipe.sh` (imatrix, builds, KL).
+llama.cpp master 3b72f5d. `poc/nano_pipeline.sh` is the recipe of the
+published files (the run itself was a few ad-hoc steps: conversion, mmproj,
+imatrix, the IQ3_S / IQ2 tries, then Q3_K and Q2_K).
 
 ## The checkpoint
 
@@ -44,7 +45,11 @@ llama.cpp master 3b72f5d. Scripts in `poc/`: `conv.sh` (GGUF), `mmproj.sh`
 
 - Q3_K beats IQ3_S by a wide margin at equal size on these MXFP4-trained
   experts (on Glimmer's bf16 MLP, IQ3_S was the good one).
-- imatrix (200 x 1024 tokens of wikitext train + code) has no entries for
+- **The published imatrix is wikitext only.** The calibration file was all of
+  wikitext-2 train (~2.5 M tokens) followed by code, and llama-imatrix reads
+  the first 200 x 1024 tokens (codex review of PR #59). `nano_pipeline.sh` now
+  interleaves the two; the published builds weren't redone.
+- The imatrix has no entries for
   layer 40's `ffn_up_exps` / `ffn_down_exps`: some of the 512 experts got no
   calibration tokens, and llama.cpp drops a tensor with partial expert data.
   Q3_K / Q2_K quantize those two without it; IQ2_XXS refuses ("Missing

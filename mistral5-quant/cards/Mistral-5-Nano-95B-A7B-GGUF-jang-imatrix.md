@@ -66,8 +66,9 @@ without loss), llama-perplexity, 20 × 1024 tokens:
 | Q3_K | +5.1 % / +5.5 % | 0.051 / 0.080 | 90.8 % / 93.6 % |
 | Q2_K | +25.0 % / +26.9 % | 0.248 / 0.306 | 80.4 % / 85.9 % |
 
-Importance matrix: Mistral's model on wikitext-2 train plus Python code, 200 ×
-1024 tokens. It has no data for layer 40's experts (some of the 512 got no
+Importance matrix: Mistral's model on 200 × 1024 tokens of wikitext-2 train
+(no code: the calibration file had code after the wikitext, past the 200
+chunks). It has no data for layer 40's experts (some of the 512 got no
 calibration tokens), so those two tensors are quantized without it.
 
 For the 3-bit builds, Q3_K beat IQ3_S clearly at the same size (IQ3_S:
@@ -78,7 +79,8 @@ weights seem to follow it better than IQ3_S's lattice.
 Checked with llama-server on the MXFP4 build: a photo described correctly and
 a text image transcribed exactly through this mmproj; a tool call came back as
 a proper `tool_calls` entry; the MTP head (`--spec-type draft-mtp`) had 61 %
-of its drafts accepted.
+of its drafts accepted. Every text file has the MTP head; acceptance on the
+Q3_K / Q2_K builds wasn't measured.
 
 ## Usage
 
@@ -109,7 +111,7 @@ for the model's scope, reasoning-effort settings and limitations.
 ## Method and code
 
 [rromenskyi/quant-ternary](https://github.com/rromenskyi/quant-ternary),
-`mistral5-quant/poc/` (conversion, imatrix, builds, KL); findings in
+`mistral5-quant/poc/nano_pipeline.sh` (conversion, mmproj, imatrix, builds, KL, split); findings in
 `mistral5-quant/docs/FINDINGS.md`.
 
 ## The IPSupport local-AI stack
@@ -141,7 +143,8 @@ license and terms.
 Licensed under the **Mistral 5 Ecosystem Open-Weight License**, the base
 model's license — see [`LICENSE.md`](LICENSE.md). Attribution notice: 2026 -
 Mistral. Its section 2 requires a separate commercial license from Mistral
-for "Model as a Service" businesses and for companies above USD 1 billion in
-yearly revenue; read it before you serve this model to others.
+when you or an affiliate run a "Model as a Service" business, or when you and
+your affiliates had more than USD 1 billion of revenue in any 12 consecutive
+months; read it before you use or serve this model.
 
 Modified from [mistralai/NemoChonk-Nano-95B-A7B-Preview](https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview): converted to GGUF with llama.cpp (FP8 and bf16 weights to Q8_0; the MXFP4 routed experts copied in the MXFP4 build and re-quantized to Q3_K / Q2_K with an importance matrix in the others; vision encoder to a Q8_0 mmproj). The weights and configuration files in this repo are therefore modified versions of the original, not the original files.
