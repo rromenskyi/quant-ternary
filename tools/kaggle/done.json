@@ -12,5 +12,8 @@
  "romanromenskyi/bge-m3-ipsupport/gguf/q6-k": "1e88ae2ea1a24b135fe1182300fce0a28dc9ac24:6a16fd1b2fd2",
  "romanromenskyi/bge-m3-ipsupport/gguf/q5-k-m": "1e88ae2ea1a24b135fe1182300fce0a28dc9ac24:86506ba49e0b",
  "romanromenskyi/bge-m3-ipsupport/gguf/q4-k-m": "1e88ae2ea1a24b135fe1182300fce0a28dc9ac24:2230121b0c89",
- "romanromenskyi/ornith-1-5-35b-a3b-ipsupport/other/mlx-dflash2-drafter": "7bdebce0c31ca9cf7c663a311a040e32f1831872"
+ "romanromenskyi/ornith-1-5-35b-a3b-ipsupport/other/mlx-dflash2-drafter": "7bdebce0c31ca9cf7c663a311a040e32f1831872",
+ "romanromenskyi/muse-glimmer-1-5-30b-ipsupport/other/mlx-dflash2-drafter": "46b15836fd04cfefd7a8ef0eb43b4a046adc06d0",
+ "romanromenskyi/muse-glimmer-1-5-30b-ipsupport/other/mlx-qad-jang": "1d4a0215ae0f7bafeafa3d8141009b67977fd49e",
+ "romanromenskyi/muse-glimmer-1-5-30b-ipsupport/gguf/jang-imatrix": "e9ff60454e04d4ec7a6f2570d6bdd0def7576c75"
 }
