@@ -143,6 +143,7 @@ def main() -> None:
     ap.add_argument("--out", required=True)
     ap.add_argument("--embed-bits", type=int, default=8)
     ap.add_argument("--head-bits", type=int, default=8)
+    ap.add_argument("--vision-bits", type=int, default=8)
     ap.add_argument("--gptq-work", help="gptq_muse_glimmer.py's --work: write its exact codes")
     ap.add_argument("--device", default="cpu", help="cpu: a bf16 checkpoint bigger than the GPU converts in RAM")
     args = ap.parse_args()
@@ -151,7 +152,18 @@ def main() -> None:
     recipe = json.load(open(hf / "quant_recipe.json"))
     bits, gs = recipe["recipe"], recipe["group_size"]
 
-    def predicate(path: str, module) -> bool | dict:
+    def predicate(path: str, module, *_) -> bool | dict:
+        # Vision (the fork has Glimmer's tower now): tower 8-bit RTN, the
+        # patch embedding (input 1176, not a multiple of 64), adapter and
+        # projection bf16.
+        if path.startswith("vision_tower"):
+            if "patch_embedding" in path or not hasattr(module, "to_quantized"):
+                return False
+            return {"group_size": 64, "bits": args.vision_bits}
+        if path.startswith(("vision_adapter", "vision_projection")):
+            return False
+        if not hasattr(module, "to_quantized"):
+            return False
         if path.endswith("embed_tokens"):
             return {"group_size": gs, "bits": args.embed_bits}
         if path.endswith("lm_head"):
