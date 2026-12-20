@@ -118,7 +118,7 @@ branch `glimmer-15`.
 - Smaller text builds: `llama-quantize --allow-requantize --pure Q4_K` on
   Meta's Q4_K with `--tensor-type` overrides keeps every other tensor byte
   for byte (exact QAD weights); only the overridden MLP tensors are
-  requantized, with an imatrix from Meta's Q4_K (wikitext train + 4 MB code,
+  requantized, with an imatrix from Meta's Q4_K (meant as wikitext train + 4 MB code,
   200 x 1024).
 - KL vs Meta's Q4_K (llama-perplexity, 40 x 1024 tokens; base PPL wikitext
   6.327, code 2.094):
@@ -135,6 +135,21 @@ branch `glimmer-15`.
 - Our mmproj Q8_0 with Meta's Q4_K and with the 12.93 GB build: both text
   images transcribed exactly, cats described correctly (same prompt token
   counts as Meta's mmproj).
+
+## Review (codex, PR #58)
+
+- The published GGUF imatrix is **wikitext only**: the calibration file was
+  all of wikitext-2 train (~2.5 M tokens) followed by code, and llama-imatrix
+  reads the first 200 x 1024 tokens. `muse15_pipeline.sh` now interleaves the
+  two; the published files weren't redone. Cards say so.
+- `kl_mlx.py` kept the reference log-probs in fp16 without renormalizing.
+  Checked: a model against itself gives KL 1.7e-6 / -4e-7 (wikitext / code),
+  1000x below the 0.0013 reported for the repack, so the numbers stand; the
+  script renormalizes now.
+- `int4_to_mlx.py --dense` with the default `--vision meta` would mix packed
+  vision into a dense model: refused now.
+- GGUF build / KL steps write to a temporary name and rename on success, so
+  a step killed by the disk quota is redone.
 
 ## Gotchas
 

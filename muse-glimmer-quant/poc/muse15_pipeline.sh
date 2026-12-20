@@ -52,21 +52,32 @@ MMPROJ="$O/mmproj-Muse-Glimmer-1.5-30B-Q8_0.gguf"
 [ -f "$MMPROJ" ] || { step "mmproj"; (cd "$W/llama.cpp" && python3 convert_hf_to_gguf.py "$DENSE_HF" --mmproj --outtype q8_0 --outfile "$MMPROJ") > "$L/mmproj.log" 2>&1; }
 SRC="$M/gguf/Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf"
 IM="$O/glimmer15.imatrix"
-[ -f "$IM" ] || { step "imatrix"; cat "$W/data/wiki.train.raw" > "$W/data/calib.txt"; head -c 4000000 "$W/data/code.txt" >> "$W/data/calib.txt";
-    "$B/llama-imatrix" -m "$SRC" -f "$W/data/calib.txt" -o "$IM" -ngl 99 -c 1024 --chunks 200 > "$L/imatrix.log" 2>&1; }
+# Calibration: wikitext-2 train and code interleaved in 4 KB pieces, so the
+# 200 chunks hold both. (The published imatrix was built from wikitext
+# followed by code: its 200 chunks were wikitext only.)
+[ -s "$IM" ] || { step "imatrix"; python3 - "$W/data/wiki.train.raw" "$W/data/code.txt" "$W/data/calib-mixed.txt" <<'PY'
+import sys
+w, c = (open(p, encoding="utf-8", errors="ignore").read() for p in sys.argv[1:3])
+out, i = [], 0
+while i < max(len(w), len(c)):
+    out += [w[i:i + 4096], c[i:i + 4096]]; i += 4096
+open(sys.argv[3], "w").write("".join(out))
+PY
+    "$B/llama-imatrix" -m "$SRC" -f "$W/data/calib-mixed.txt" -o "$IM.tmp" -ngl 99 -c 1024 --chunks 200 > "$L/imatrix.log" 2>&1 && mv "$IM.tmp" "$IM"; }
 # Meta's Q4_K tensors are the QAD weights exactly: --pure Q4_K keeps them byte for
 # byte, only the --tensor-type overrides are requantized (from those weights).
-mk () { local name=$1; shift; [ -f "$O/$name.gguf" ] || { step "quantize $name";
-    "$B/llama-quantize" --allow-requantize --pure --imatrix "$IM" "$@" "$SRC" "$O/$name.gguf" Q4_K 120 > "$L/q-$name.log" 2>&1; }; }
+mk () { local name=$1; shift; [ -s "$O/$name.gguf" ] || { step "quantize $name";
+    "$B/llama-quantize" --allow-requantize --pure --imatrix "$IM" "$@" "$SRC" "$O/$name.gguf.tmp" Q4_K 120 > "$L/q-$name.log" 2>&1 \
+    && mv "$O/$name.gguf.tmp" "$O/$name.gguf"; }; }
 mk small-iq3s-upgate --tensor-type ffn_up=iq3_s --tensor-type ffn_gate=iq3_s
 mk small-iq3s-mlp    --tensor-type ffn_up=iq3_s --tensor-type ffn_gate=iq3_s --tensor-type ffn_down=iq3_s
 mk small-iq3xxs-mlp  --tensor-type ffn_up=iq3_xxs --tensor-type ffn_gate=iq3_xxs --tensor-type ffn_down=iq3_s
 for s in wiki code; do
   f=$([ $s = wiki ] && echo wiki.test.raw || echo code.test.txt)
-  [ -f "$O/kl-base-$s.dat" ] || "$B/llama-perplexity" -m "$SRC" -f "$W/data/$f" -ngl 99 -c 1024 --chunks 40 -fa on --kl-divergence-base "$O/kl-base-$s.dat" > "$L/klbase-$s.log" 2>&1
+  [ -s "$O/kl-base-$s.dat" ] || { "$B/llama-perplexity" -m "$SRC" -f "$W/data/$f" -ngl 99 -c 1024 --chunks 40 -fa on --kl-divergence-base "$O/kl-base-$s.dat.tmp" > "$L/klbase-$s.log" 2>&1 && mv "$O/kl-base-$s.dat.tmp" "$O/kl-base-$s.dat"; }
 done
 for v in small-iq3s-upgate small-iq3s-mlp small-iq3xxs-mlp; do for s in wiki code; do
-  [ -f "$L/kl-$v-$s.log" ] || "$B/llama-perplexity" -m "$O/$v.gguf" -ngl 99 -c 1024 --chunks 40 -fa on \
+  grep -qs "Same top" "$L/kl-$v-$s.log" || "$B/llama-perplexity" -m "$O/$v.gguf" -ngl 99 -c 1024 --chunks 40 -fa on \
       --kl-divergence-base "$O/kl-base-$s.dat" --kl-divergence > "$L/kl-$v-$s.log" 2>&1
 done; done
 step done

@@ -316,6 +316,8 @@ def main():
     ap.add_argument("--drafter")
     ap.add_argument("--drafter-out")
     args = ap.parse_args()
+    if args.dense and args.vision == "meta":
+        ap.error("--dense writes a dense model: use --vision none or --vision bf16")
     if args.int4 and args.out:
         build_target(args)
     if args.drafter and args.drafter_out:

@@ -18,9 +18,10 @@ tags:
 # Muse Glimmer 1.5 30B DFlash 2 drafter — for MLX
 
 > ### ▶ A speculative-decoding drafter for [LLMTray](https://www.ipsupport.us/llmtray/)
-> Not a standalone model: a small block drafter that speeds up Muse Glimmer
-> 1.5 30B. LLMTray (IPSupport's local AI app for Apple Silicon) pairs it with
-> the main model for faster local decoding.
+> Not a standalone model: a small block drafter for speculative decoding
+> with Muse Glimmer 1.5 30B, which LLMTray (IPSupport's local AI app for
+> Apple Silicon) pairs with the main model. Its speed-up on a Mac isn't
+> measured yet.
 >
 > [![Download LLMTray](https://img.shields.io/badge/Download-LLMTray%20for%20Mac-2f7d4f?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/ipsupport-llc/llmtray/releases/latest/download/LLMTray-Full.dmg)
 > [![GitHub stars](https://img.shields.io/github/stars/ipsupport-llc/llmtray?style=for-the-badge&logo=github)](https://github.com/ipsupport-llc/llmtray)

@@ -60,6 +60,7 @@ def cand_pass(path, sets, ref):
             tgt = mx.array(ids[1:])
             nll = -mx.take_along_axis(lp, tgt[:, None], axis=-1)[:, 0]
             rlp = mx.array(rlp16).astype(mx.float32)
+            rlp = rlp - mx.logsumexp(rlp, axis=-1, keepdims=True)  # fp16 rounding
             kl = (mx.exp(rlp) * (rlp - lp)).sum(-1)
             top = (mx.argmax(rlp, -1) == mx.argmax(lp, -1)).astype(mx.float32)
             mx.eval(nll, kl, top)

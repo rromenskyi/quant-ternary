@@ -56,15 +56,17 @@ doesn't fit. The mmproj works with Meta's GGUF too.
 `--tensor-type` overrides for the MLP: every tensor not overridden (attention,
 embeddings, output head) stays byte for byte as Meta trained it; only the
 overridden MLP tensors are re-quantized, from those trained weights, with an
-importance matrix computed on Meta's Q4_K (wikitext-2 train plus Python code,
-200 × 1024 tokens).
+importance matrix computed on Meta's Q4_K over 200 × 1024 tokens of
+wikitext-2 train (no code: the calibration file had code after the wikitext,
+past the 200 chunks).
 
 The mmproj is converted from the BF16 release's vision tower at Q8_0, with the
 adapter and vision → text projection from the INT4 release (Meta trained the
 projection with the 4-bit language model). Meta's own mmproj uses a
-post-training 4/8-bit tower; as image features, the 8-bit tower is the closer
-one to the unquantized tower (cosine 0.998–0.9995 vs 0.953–0.992 on three
-test images).
+post-training 4/8-bit tower. In MLX, an 8-bit version of the BF16 tower gave
+image features much closer to the unquantized tower than Meta's PTQ tower
+(cosine 0.998–0.9995 vs 0.953–0.992 on three test images); the Q8_0 mmproj
+here wasn't measured that way, only checked on answers (below).
 
 ## Measured
 
