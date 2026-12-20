@@ -1,0 +1,73 @@
+{
+ "model": "Ornith-1.5-35B-A3B-gptq-mlx-jang-small",
+ "steps": 201,
+ "layers": 40,
+ "top_k": 8,
+ "experts": 256,
+ "router_found": 39,
+ "shares": {
+  "0.125": {
+   "capacity": 32,
+   "misses_per_token": 122.29,
+   "hit_rate": 0.618,
+   "router_k": {
+    "miss_recall": 0.675,
+    "extra_reads_per_token": 45.17
+   },
+   "router_2k": {
+    "miss_recall": 0.875,
+    "extra_reads_per_token": 219.31
+   },
+   "cooc_k": {
+    "miss_recall": 0.152,
+    "extra_reads_per_token": 54.05
+   },
+   "cooc_2k": {
+    "miss_recall": 0.271,
+    "extra_reads_per_token": 164.88
+   }
+  },
+  "0.25": {
+   "capacity": 64,
+   "misses_per_token": 81.9,
+   "hit_rate": 0.744,
+   "router_k": {
+    "miss_recall": 0.654,
+    "extra_reads_per_token": 33.14
+   },
+   "router_2k": {
+    "miss_recall": 0.865,
+    "extra_reads_per_token": 167.15
+   },
+   "cooc_k": {
+    "miss_recall": 0.088,
+    "extra_reads_per_token": 19.75
+   },
+   "cooc_2k": {
+    "miss_recall": 0.163,
+    "extra_reads_per_token": 66.16
+   }
+  },
+  "0.5": {
+   "capacity": 128,
+   "misses_per_token": 45.21,
+   "hit_rate": 0.859,
+   "router_k": {
+    "miss_recall": 0.629,
+    "extra_reads_per_token": 21.31
+   },
+   "router_2k": {
+    "miss_recall": 0.85,
+    "extra_reads_per_token": 110.63
+   },
+   "cooc_k": {
+    "miss_recall": 0.014,
+    "extra_reads_per_token": 2.04
+   },
+   "cooc_2k": {
+    "miss_recall": 0.025,
+    "extra_reads_per_token": 6.76
+   }
+  }
+ }
+}

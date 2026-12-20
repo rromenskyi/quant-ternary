@@ -1,0 +1,27 @@
+2026-12-15 16:40:19,254 - INFO - Starting httpd at 127.0.0.1 on port 18433...
+2026-12-15 16:40:19,821 - INFO - Experts on disk: 41 MoE layers, 112 expert slots each (as free memory allows: 4.8 GB), 39 read ahead by router guess, reads past the file cache
+127.0.0.1 - - [15/Dec/2026 16:40:21] "GET /health HTTP/1.1" 200 -
+2026-12-15 16:40:23,312 - INFO - Model loaded
+127.0.0.1 - - [15/Dec/2026 16:40:23] "POST /v1/chat/completions HTTP/1.1" 200 -
+2026-12-15 16:40:23,343 - INFO - Prompt Cache: 0 sequences, 0.00 GB
+2026-12-15 16:40:23,344 - INFO - - assistant: 0 sequences, 0.00 GB
+2026-12-15 16:40:23,344 - INFO - - user: 0 sequences, 0.00 GB
+2026-12-15 16:40:23,344 - INFO - - system: 0 sequences, 0.00 GB
+2026-12-15 16:40:23,344 - INFO - Prompt cache: reused 0 of 31 tokens
+2026-12-15 16:40:23,347 - INFO - Prompt processing progress: 0/31
+2026-12-15 16:40:25,039 - INFO - Prompt processing progress: 29/31
+2026-12-15 16:40:25,259 - INFO - Prompt processing progress: 30/31
+2026-12-15 16:40:25,391 - INFO - Prompt processing progress: 31/31
+2026-12-15 16:40:41,408 - INFO - Request stats: prompt=31 cached=0 first_token_s=3.675 tokens=148 decode_s=15.843 drafted=70
+127.0.0.1 - - [15/Dec/2026 16:40:41] "POST /v1/chat/completions HTTP/1.1" 200 -
+2026-12-15 16:40:41,437 - INFO - Prompt Cache: 2 sequences, 0.13 GB
+2026-12-15 16:40:41,438 - INFO - - assistant: 1 sequences, 0.07 GB
+2026-12-15 16:40:41,438 - INFO - - user: 1 sequences, 0.06 GB
+2026-12-15 16:40:41,438 - INFO - - system: 0 sequences, 0.00 GB
+2026-12-15 16:40:41,438 - INFO - Prompt cache: reused 0 of 19 tokens
+2026-12-15 16:40:41,438 - INFO - Prompt cache: diverged from a cached prompt at token 3 (of 29)
+2026-12-15 16:40:41,440 - INFO - Prompt processing progress: 0/19
+2026-12-15 16:40:42,010 - INFO - Prompt processing progress: 17/19
+2026-12-15 16:40:42,113 - INFO - Prompt processing progress: 18/19
+2026-12-15 16:40:42,212 - INFO - Prompt processing progress: 19/19
+2026-12-15 16:41:36,135 - INFO - Request stats: prompt=19 cached=0 first_token_s=0.776 tokens=600 decode_s=53.920 drafted=313

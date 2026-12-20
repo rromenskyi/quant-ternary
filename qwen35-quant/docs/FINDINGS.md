@@ -339,3 +339,346 @@ MLX's own re-quantization of the calibrated weights would have changed
   does: the MLX steps preload the NCCL next to torch.
 - The network volume (MooseFS) makes pip and Python imports slow (minutes);
   big sequential reads are fine.
+
+## GGUF: don't quantize ssm_alpha/ssm_beta (delta-rule gates)
+
+`poc/frognano_gguf_pipeline.sh` (imatrix + JANG tensor-type recipe,
+RTX 4090). First release force-quantized every `ssm_*` tensor to `Q6_K`,
+including `ssm_alpha.weight` / `ssm_beta.weight` (the gated-DeltaNet's
+input gates -- the GGUF-side equivalent of the MLX pipeline's
+`linear_attn.in_proj_[ab]`, which `DEFAULT_KEEP_FLOAT` already knew to
+leave unquantized, see above). Live user report on a Vulkan backend (old
+GCN GPU): 7.4 tok/s generation vs bartowski's reference quant's 25.7
+tok/s, with *normal* prompt-processing throughput -- the asymmetry
+(prefill fine, decode wrecked) is the signature of a GPU/CPU graph split:
+the SSM-scan op expects these gates in float, and when a backend's fused
+kernel doesn't accept a quantized input it falls back to splitting the
+graph and round-tripping through the CPU for that subgraph. Prefill
+batches many tokens so the round-trip amortizes; decode pays it on every
+single token.
+
+Confirmed via a GGUF header dump (no download needed -- `gguf`'s
+`GGUFReader` on a `Range:` HTTP fetch of the first ~20 MB covers the KV
+metadata + all 441 tensor-info entries; only the tensor *data* needs the
+full file):
+
+| Tensor | Shape | What happened |
+|---|---|---|
+| `ssm_alpha.weight`, `ssm_beta.weight` (24 layers) | (2560, 32) | force-quantized to `Q6_K` by this pipeline's override -- the bug |
+| `ssm_a`, `ssm_conv1d.weight`, `ssm_dt.bias`, `ssm_norm.weight` | small | `llama-quantize` already keeps these F32 regardless of `--tensor-type` -- the override was a harmless no-op |
+| `ssm_out.weight` (24 layers) | (4096, 2560) | the real linear-attention output projection; correctly quantized, left alone |
+
+Fix: drop `ssm_a/ssm_conv1d/ssm_dt/ssm_norm/ssm_alpha/ssm_beta` from the
+`--tensor-type` overrides entirely (only `ssm_out` needs one). Cost of
+leaving alpha/beta unquantized: 48 tensors x (327,680 - 67,200) bytes =
+~12.5 MB, 0.36 % of the 3.48 GB file. Perplexity on the republished build
+was *slightly better* (8.7031 -> 8.6972), not worse -- this tradeoff has
+no downside.
+
+## GGUF: Q8_0 is ~3x slower than Q6_K on Vulkan hardware without int8 dot
+
+Same pipeline, after the ssm_alpha/ssm_beta fix above. Live user report on
+dual AMD FirePro D700 (Tahiti, GCN1) via Vulkan: the first republish
+(`Q8_0` on attention/embeddings, `Q6_K` on `ssm_out`, matching this
+account's usual GGUF convention) ran at 7-9 tok/s generation, vs ~26 tok/s
+for a reference `Q4_K_M` build at the same nominal quant level, with
+*normal* prompt-processing throughput. Investigated live via SSH onto the
+box (`roman220@10.0.0.11`, both D700s, user granted explicit access):
+
+1. **Vulkan device capability** (`vulkaninfo`/`llama-bench`): `int dot: 0,
+   matrix cores: none, fp16: 0` -- Tahiti (2012-era GCN1) has no hardware
+   int8 dot-product instruction, no fp16, no tensor cores at all.
+2. **`GGML_SCHED_DEBUG=2`** (needs `-v`/`--verbose` too, or the debug-level
+   log lines are silently dropped) on `llama-cli --single-turn`: every
+   node across 35k lines of graph-split output scheduled cleanly to
+   `Vulkan0`/`Vulkan1` (one real multi-GPU split at the model's midpoint
+   layer) -- no surprise CPU fallback for `GATED_DELTA_NET`/`SSM_SCAN`/
+   `SSM_CONV` at all. Ruled out an op-support gap.
+3. **Single-GPU `llama-bench --device Vulkan0`**: our jang build 9.19
+   tok/s vs the reference `Q4_K_M` 25.97 tok/s, same box, same build --
+   ruled out multi-GPU cross-device sync overhead (identical gap on one
+   GPU alone).
+4. **Isolated the tensor type** with `llama-quantize --allow-requantize
+   --tensor-type attn_*=<type> ...` directly on the already-quantized
+   file (no imatrix needed for a pure speed A/B): replacing only the
+   `Q8_0` tensors (attn_q/k/v/output/gate, token_embd) --
+   - `-> Q5_K`: 24.74 tok/s (recovered)
+   - `-> Q6_K`: 24.97 tok/s (recovered, better quality, chosen)
+   `ssm_out` was untouched in every variant (stayed `Q6_K`) -- confirms
+   it was never part of the problem.
+
+Conclusion: `Q8_0`'s Vulkan compute-shader path apparently assumes/
+benefits enormously from a hardware int8 dot product; without it (common
+on anything older than ~2016-era GPUs, and on several current low-power/
+integrated Vulkan devices too) it falls back to a much slower generic
+path. K-quants (`Q4_K`/`Q5_K`/`Q6_K`) were never built around that
+instruction and don't pay the penalty. **Default recipe changed: `Q6_K`
+for attention/embeddings instead of `Q8_0`, every GGUF JANG release
+going forward should use a K-quant for "keep this precise", not `Q8_0`,
+unless there's a specific reason to need `Q8_0`'s slightly higher
+precision and the target hardware is confirmed modern enough.**
+
+Debugging tools worth keeping: `GGML_SCHED_DEBUG=2` + `-v` for an exact
+per-node backend assignment dump; `llama-quantize --allow-requantize
+--tensor-type X=Y` to A/B one tensor group's type on an already-built
+GGUF without re-running imatrix/conversion; `llama-bench --device
+VulkanN` to isolate one GPU in a multi-GPU box; `vulkaninfo --summary`
+for `int dot`/`fp16`/`matrix cores` device capability flags.
+
+## Code perplexity (added for this model specifically)
+
+FrogNano is a coding agent; wikitext PPL alone doesn't speak to its job.
+Added a `ppl_code` step (held-out Python stdlib, no test suites -- the
+same corpus `qwen35-quant/poc/make_data.py` uses for the MLX pipeline).
+Results tracked about the same as wikitext: F16 2.915, this quant 2.947
+(+1.10%, vs +1.15% on wikitext) -- no extra quality cost on the domain
+that actually matters here.
+
+## GGUF: Vulkan's KV-cache dequant-transpose fast path only existed for `Q8_0`
+
+A 9-combination `-ctk`/`-ctv` sweep at 32K context (same AMD FirePro
+D700 as the `Q8_0` finding above) showed K-cache quantization hurting
+both speed and run-to-run stability far more than V-cache quantization,
+and plain `Q4_0`/`Q4_0` losing to `Q8_0`/`Q8_0` despite being the
+"simpler" type. Read `ggml_vk_flash_attn` in `ggml-vulkan.cpp`: there's
+a "dequant K/V once into an f16 scratch buffer" fast path
+(`use_dequant_kv`), gated on a `pipeline_dequant_transpose[type]` shader
+existing for *both* K's and V's type, independently -- not on the two
+types matching. That shader was registered for exactly one type:
+`Q8_0`. Any KV cache touching `Q4_0` (pure or mixed with `Q8_0`) fell
+back to a slower, higher-variance generic path -- explained both the
+K-vs-V asymmetry (pp512 variance was large whenever only one side was
+quantized) and the plain-`Q4_0` gap.
+
+Fix: added the `Q4_0` variant of that shader (same block-layout algebra
+as the existing `Q8_0` one, adapted for `Q4_0`'s nibble packing) and
+registered it. No change needed in the dispatch logic -- it already
+checked per-type. Verified on the same hardware: `q4_0/q4_0` 32K
+context went from 82.5/13.2 tok/s (pp/tg) to 116.4/16.6, `q8_0/q4_0`
+(mismatched) from 73.8±14.2/12.4 to 116.2/16.8 -- variance gone too.
+Perplexity unchanged before/after (4.7455 vs 4.7392 on the same
+`q4_0/q4_0` sample, within noise). Upstreamed:
+[ggml-org/llama.cpp#30738](https://github.com/ggml-org/llama.cpp/pull/30738).
+
+KV-cache size at 32K context for this model is much smaller than a
+dense model's: only 8 of 32 layers are full attention (the rest are
+gated-DeltaNet linear attention with fixed-size state), each layer's
+K/V is GQA-reduced to 1024 elements. `f16/f16` = 1.0 GiB, `q8_0/q8_0` =
+544 MiB, `q4_0/q4_0` = 288 MiB (now at full speed with the patch above).
+
+## MTP speculative decoding: works, but not on this GPU
+
+The published GGUF carries `blk.32.nextn.*` tensors (Qwen3.5's MTP
+head) but llama.cpp logs them as "unused -- ignoring" at load. Turned
+out this GGUF predates upstream's `_QwenMtpMixin` (the HF config's
+`mtp_num_hidden_layers: 1` wasn't being read into the GGUF's
+`qwen35.nextn_predict_layers` key at conversion time). Re-converting
+with current `convert_hf_to_gguf.py` sets that key correctly, and
+`convert_hf_to_gguf.py --mtp` exports the head as a standalone draft
+GGUF for classic two-model speculative decoding
+(`llama-speculative-simple -m target.gguf -md mtp-draft.gguf --spec-type
+draft-mtp`) -- no llama.cpp code changes needed, this infra already
+exists upstream (`src/models/qwen35.cpp`'s `build_mtp`).
+
+The head itself is good: 85-93% accept rate on code continuations.
+But on the same D700/GCN1 box, speculative decoding still came out
+**~2x slower** than plain generation (best tuned case 12.3 tok/s vs
+24.4 tok/s plain, `Q4_K_M`-quantized draft). Each draft+verify round
+is an extra GPU dispatch round-trip, and dispatch latency -- not
+compute -- is already this GPU's bottleneck (see the `Q8_0` finding
+above). Tuned `--spec-draft-n-max` (8 beat the default 3 and beat 16)
+and `--poll 100`/`--poll-draft 100` each independently recovered about
++30% over naive defaults (9.45 -> ~12.2-12.3 tok/s), but combining them
+didn't stack, and neither closed the 2x gap -- that would need changing
+how llama.cpp batches/pipelines the draft and verify dispatches, not a
+parameter.
+
+Checked and ruled out as explanations for the plain-generation "sawtooth"
+GPU utilization pattern (`nvtop` showing clean 0%/100% square waves on
+single-stream decode): `--poll` level (0/50/100, no difference, plain
+generation isn't host-wait-bound the way draft+verify round-trips are)
+and the `amdgpu` `power_dpm_force_performance_level` governor (`auto`
+vs `high`, no difference -- the card already reaches boost clocks under
+the bursty load). The sawtooth is just what batch=1 autoregressive
+decode looks like when per-token GPU work is small relative to Vulkan
+dispatch overhead; nothing to fix at the config level.
+
+Conclusion: ship the MTP draft GGUF, document the tradeoff honestly
+(worth trying on modern NVIDIA/AMD RDNA where dispatch is cheap, net
+loss on old GCN-class Vulkan hardware), don't claim a universal win.
+
+## GGUF vision: re-checked an old "can't do this" conclusion, found it stale
+
+The first release of this card said the `QWEN35` GGUF architecture
+can't carry a vision tower at all -- true when written. Re-checked
+upstream `llama.cpp`'s `conversion/__init__.py` architecture-to-module
+maps (while investigating something unrelated) and found
+`"Qwen3_5ForConditionalGeneration": "qwen3vl"` already registered in
+the mmproj-model map -- the same pattern as the MTP metadata gap found
+earlier this project: a feature landed upstream after this account's
+last conversion, and the old "not supported" conclusion was never
+revisited.
+
+`convert_hf_to_gguf.py --mmproj` against the original HF checkpoint
+exported a clean 672 MB F16 mmproj (298 tensors, standard
+`clip.cpp`/`mtmd` naming: `v.blk.*`, `v.patch_embd`,
+`v.position_embd`, `mm.0`/`mm.2` projector) with zero code changes
+needed -- the conversion-side architecture mapping and the C++ runtime
+(`tools/mtmd`) were both already in place. Verified working end to end
+with `llama-mtmd-cli` on real test hardware (the same AMD D700 used
+throughout this project): correctly described a real photo (breed,
+pose, fur/eye/nose detail, floor material) with no quantization applied
+to the vision tower.
+
+**Lesson for next time**: an old "X isn't supported" conclusion in a
+card is a snapshot of upstream at the time it was written, not a fact
+about the architecture -- re-check it against current `llama.cpp`
+before repeating it, the same way a stale metadata/feature gap should
+be re-checked rather than assumed permanent.
+
+**Follow-up: the test D700 only has ~5.75 GiB of real VRAM per GPU**
+(`vulkaninfo`'s `memoryHeaps`: a `DEVICE_LOCAL`-flagged heap of 5.75
+GiB, plus a second, much bigger 30.25 GiB heap with no
+`DEVICE_LOCAL` flag -- a host-memory-backed fallback Vulkan can
+silently spill into over PCIe when a model doesn't fit, with no error,
+just a large and easy-to-misattribute slowdown). This retroactively
+explains the very first MTP speculative-decoding number in this
+project (2.01 tok/s, F16 target model, 8.65 GB -- doesn't fit in 5.75
+GiB): most of that model was almost certainly being fetched over PCIe
+on every forward pass, not demonstrating "F16 is just slow" the way it
+was first described. The later, valid comparison (`Q6_K` target,
+3.06 GB, genuinely fits) still stands -- speculative decoding is still
+a net loss on this card -- but that first F16 data point should be
+read as "didn't fit in VRAM," not as a clean measurement.
+
+Given that little real headroom, re-tested whether `Q8_0`'s known
+decode-path penalty on this hardware (see above) also applies to the
+vision tower, instead of assuming it does and leaving the mmproj at
+F16 "to be safe": it doesn't. `Q8_0` mmproj (347 MB) encoded the same
+test image *faster* than F16 (672 MB) -- 2.94s vs 4.43s -- with no
+observed quality difference. Image encoding is one large batched
+forward pass, much closer to prompt processing than to the
+many-small-sequential-matmuls decode pattern that `Q8_0` struggles
+with on this GPU. Published `Q8_0` only; the F16 upload was removed
+after this result rather than kept as a redundant "safer" option that
+turned out not to be safer, just bigger.
+
+# Qwen4-35B-A3B (qwen4_moe, 2026-12-06)
+
+Qwen's 35B MoE (256 routed experts, 8 active, ~3B per token) with hyper-connections (4 streams
+of 2048), a per-layer n-gram embedding (PLE, in layer 1, 41 GB of tables in bf16), sparse
+(QSA-indexed) full attention every 4th layer, Gated DeltaNet in the rest, a vision encoder
+and an MTP layer. bf16 is 114 GB: experts 64.4 GB, n-gram tables 41.0 GB, everything else 8 GB.
+No audio tower.
+
+## MLX (GPTQ JANG 8/6/6/4, `VARIANT=qwen4-35b`)
+
+| | Size | PPL text | vs bf16 | PPL code | vs bf16 |
+|---|---|---|---|---|---|
+| bf16 (HF transformers 5.26, offloaded) | 114 GB | 9.036 | — | 2.408 | — |
+| GPTQ JANG 8/6/6/4, tables 4-bit RTN | 33.4 GB | 9.130 | +1.0 % | 2.450 | +1.8 % |
+
+Recipe keys: attn (q/k/v/o + `self_attn.indexer.index_qk_proj`) 8, linear 6, shared 6, ple
+(`ple.key_proj`, `ple.value_proj`) 8, experts 4. Hyper-connection mixers stay bf16
+(`hyper_connection` in the default keep-float list); the n-gram tables are lookups, RTN at
+`--table-bits 4`. 17.7 % of the packed words would differ under MLX's re-quantization (exact
+codes written). Calibration 128 x 512 tokens: each layer reached 249-256 of 256 experts,
+median ~1000-1900 rows per expert, min 1 (an expert with almost no rows gets close to RTN).
+~50 s a layer on the A100, 34 min for 40 layers.
+
+What the port needed (all in the scripts, not special cases):
+- Per-chunk layer inputs: the PLE reads each chunk's token ids (`ple_input_ids` kwarg), and the
+  first layer's input is the embeddings repeated over the hc streams, so `_Catch` now records
+  the first hidden state and kwargs per chunk instead of assuming `embed_tokens(ids)`.
+- The router may mark a slot unused with index `num_experts`; those are skipped.
+- MLX paths: decoder layers at `model.layers.N` (Qwen3.5: `language_model.model.layers.N`),
+  found in the converted tree, not hardcoded.
+- Pod deps: `tiktoken` (Qwen4's tokenizer ships as a tiktoken file); `USE_HUB_KERNELS=NO`
+  (transformers 5.26 otherwise fetches `kernels-community/activation` and refuses it without a
+  trust decision); `hf_reference.py` lets an offloaded `lm_head` (weight on `meta`) move its
+  own input.
+- Qwen ships the chat format as Python (`encoding_qwen4.py`), no Jinja template:
+  `templates/qwen4-chat_template.jinja` is the one llama.cpp's converter embeds (the same text
+  as mlx-community's `chat_template.jinja`), copied into the MLX build.
+- The MTP layer was left out of the first MLX upload (the fork's qwen4_exp dropped `mtp.*`);
+  added the same day, below.
+
+### The MTP head (GPTQ 8-bit, added 2026-12-06)
+
+Qwen4's head (llama.cpp `qwen4exp` `graph_mtp`): one RMS over the backbone's 4 x 2048
+hyper-connection streams before the final mixer (`pre_fc_norm_hidden`, 8192 wide),
+`fc_hidden` per stream + `fc_embedding` of the next token (llama.cpp concatenates them as
+`eh_proj`), one full-attention QSA layer without PLE (hyper-connections, 256 experts), its own
+mixer (`mtp.hyper_connection_mixer`), the shared `lm_head`. `pre_fc_norm_*` are zero-centered in
+the checkpoint (raw mean -0.34 / -0.86): folded `1 + w` like the other norms. transformers 5.26
+has no MTP code (`_keys_to_ignore_on_load_unexpected = ["^mtp.*"]`) and names the QSA layers
+`indexed_attention`.
+
+Fork: ipsupport-llc/mlx-lm#71 (MTP class, `backbone` / `mtp_step` / `rollback_speculative_cache`;
+rejected drafts roll back the deltanet, PLE and image-position states from what the verify
+forward put in `ssm_sink`; `_kv_room` no longer assumes an `offset` on the cache).
+
+Calibration without redoing the layers: the pod with the bf16 layers was gone, so
+`qwen4_mtp_head.py hidden` ran the published MLX build over the 128 calibration chunks
+(`backbone()`: the streams before the mixer, the head's input), and `gptq_qwen35.py --head-only`
+calibrated only the head on them (it loads the text model up to the first full-attention
+layer for the layer kwargs). 256/256 experts hit, median 1450 rows. ~1 min on the A100.
+
+| Head | Size | first draft accepted, wikitext | code |
+|---|---|---|---|
+| bf16 | 1.72 GB | 0.654 | 0.829 |
+| RTN 8-bit | 0.92 GB | 0.656 | 0.829 |
+| **GPTQ 8-bit (shipped)** | **0.92 GB** | **0.656** | **0.829** |
+
+At 8 bits the three are the same (GPTQ's codes differ from RTN in 52 % of the packed words, the
+drafts don't). Speed on the A100 with mlx[cuda], generation only, 256 tokens, median of 2:
+
+| tok/s | code | prose | reasoning |
+|---|---|---|---|
+| plain | 21.3 | 21.2 | 20.7 |
+| 1 draft | 28.2 | 24.7 | 28.0 |
+| 2 drafts | 30.3 | 26.3 | 33.3 |
+| 3 drafts | 24.9 | 23.4 | 29.5 |
+| adaptive (<= 3) | 28.5 | 26.9 | 30.9 |
+
+Per step: decode 44 ms (MLX's CUDA backend is overhead-bound here), verify 2 / 3 tokens 59 / 64
+ms, head 1.7 ms; the sink and rollback are not measurable. Greedy MTP output equals plain
+decoding up to the first near-tie (token 47 of the check prompt: ' pairs' -1.125 vs ' (' -1.25,
+one bf16 step at logits ~20); every head splits at the same token. A Mac is not measured.
+
+### Vision: an 8-bit patch embedding broke the fork's tower
+
+8-bit vision tower like Ornith: features at cosine **0.53** against HF; the same tower in
+bf16 (sanitized from the snapshot) 0.994. Cause: `VisionModel.__call__` cast the pixels to
+`patch_embed.proj.weight.dtype`, uint32 once quantized. Fix here: `patch_embed.proj` stays bf16
+(with `pos_embed`), the rest 8-bit: cosine **0.992**, correct image answer. Fixed in the fork
+too (ipsupport-llc/mlx-lm#70, bcb039c: cast to the bias dtype).
+
+### Pod sizing
+
+114 GB bf16 must fit CPU memory: the first A100 SXM pod had 117 GB RAM (deleted); US-MD-1 gave
+250 GB. Volume 600 GB (snapshot 114, GPTQ layers ~110, assembled checkpoint 114, MLX 33).
+HF reference with `device_map=auto` (76 GiB GPU, rest CPU): ~8 min for both perplexities and
+the vision features.
+
+## GGUF (`poc/qwen4_gguf_pipeline.sh`, on the DGX Spark)
+
+Run inside `ghcr.io/ggml-org/llama.cpp:full-cuda` (b13024; needs `transformers>=5.26` and
+`tiktoken` installed for the converter, and `USER`/`LOGNAME` set when the container runs as a
+uid without a passwd entry). imatrix on a Q8_0 (bf16 needs ~73 GB resident), 400 x 512 tokens of
+calibration_datav3 + site-packages Python.
+
+| | Size | PPL text | vs Q8_0 | PPL code | vs Q8_0 |
+|---|---|---|---|---|---|
+| Q8_0 | 59.1 GB | 6.446 | — | 2.367 | — |
+| jang (experts gate/up Q4_K, down Q5_K) | 34.3 GB | 6.439 | ±0 % | 2.425 | +2.5 % |
+| small (gate/up IQ3_S, down Q4_K) | 30.1 GB | 6.693 | +3.8 % | 2.481 | +4.8 % |
+
+`llama-perplexity` numbers (40 x 512, first chunks) are not comparable with the MLX check's
+(spread chunks, HF reference). Common types: `attn_` Q8_0 (this also catches the linear
+attention's fused `attn_qkv_gate`), `ssm_out` and shexp Q6_K, `hc_`, `ssm_beta_alpha`,
+`ple_conv1d` bf16, `ple_` Q8_0, tables IQ4_NL (11.5 GB); the QSA indexer stays bf16.
+
+Speed on the GB10 with the MTP sidecar (Q8_0): 77 tok/s (jang), 79 (small), ~63 % of drafts
+accepted, on llama.cpp built for sm_121. The same jang on the prebuilt ghcr full-cuda image:
+14 tok/s. Code, a tool call and an image question checked through llama-server.

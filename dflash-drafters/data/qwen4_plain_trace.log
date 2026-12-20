@@ -1,0 +1,15 @@
+[start] level 77% active 0.00 GB cache 0.00 GB footprint 69 MB
+2026-12-15 19:33:18,292 Lookup tables read from their files: model.layers.1.ple.ple_embedding.ngram_embedding.15, model.layers.1.ple.ple_embedding.ngram_embedding.14, model.layers.1.ple.ple_embedding.ngram_embedding.13, model.layers.1.ple.ple_embedding.ngram_embedding.12, model.layers.1.ple.ple_embedding.ngram_embedding.11, model.layers.1.ple.ple_embedding.ngram_embedding.10, model.layers.1.ple.ple_embedding.ngram_embedding.9, model.layers.1.ple.ple_embedding.ngram_embedding.8, model.layers.1.ple.ple_embedding.ngram_embedding.7, model.layers.1.ple.ple_embedding.ngram_embedding.6, model.layers.1.ple.ple_embedding.ngram_embedding.5, model.layers.1.ple.ple_embedding.ngram_embedding.4, model.layers.1.ple.ple_embedding.ngram_embedding.3, model.layers.1.ple.ple_embedding.ngram_embedding.2, model.layers.1.ple.ple_embedding.ngram_embedding.1, model.layers.1.ple.ple_embedding.ngram_embedding.0
+2026-12-15 19:33:18,612 Experts on disk: 41 MoE layers, 50 expert slots each (as free memory allows: 3.5 GB), 39 read ahead by router guess, reads past the file cache
+[built lazy] level 76% active 3.45 GB cache 0.00 GB footprint 3785 MB
+largest params: [('model.embed_tokens.weight', 0.47), ('lm_head.weight', 0.47), ('mtp.layers.0.mlp.switch_mlp.up_proj.weight', 0.05), ('mtp.layers.0.mlp.switch_mlp.gate_proj.weight', 0.05), ('mtp.layers.0.mlp.switch_mlp.down_proj.weight', 0.05), ('model.layers.9.mlp.switch_mlp.up_proj.weight', 0.02)]
+[trace] level 76% active 4.47 GB cache 0.00 GB footprint 4571 MB
+[params evaluated] level 71% active 6.93 GB cache 0.00 GB footprint 7365 MB
+[trace] level 27% active 7.12 GB cache 2.48 GB footprint 10 GB
+[token 1] level 36% active 7.00 GB cache 0.01 GB footprint 7494 MB
+[trace] level 37% active 7.01 GB cache 0.01 GB footprint 7495 MB
+[token 10] level 37% active 7.00 GB cache 0.01 GB footprint 7495 MB
+[trace] level 38% active 7.00 GB cache 0.01 GB footprint 7496 MB
+[token 30] level 39% active 7.00 GB cache 0.01 GB footprint 7496 MB
+[trace] level 39% active 7.01 GB cache 0.01 GB footprint 7496 MB
+decode tps 5.88 prompt tps 9.7 ' moving'
