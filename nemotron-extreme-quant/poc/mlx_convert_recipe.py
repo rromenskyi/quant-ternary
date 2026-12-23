@@ -78,6 +78,21 @@ COMPONENT_BIT_RECIPES = {
         "mtp_moe_routed_down": 6,
         "mtp_fusion": 8,
     },
+    # "jang" with 5-bit routed experts, for machines with 32 GB and more.
+    "jang-moe5": {
+        "attention": 8,
+        "mamba": 6,
+        "moe_shared": 8,
+        "moe_routed_up": 5,
+        "moe_routed_down": 5,
+        "lm_head": 8,
+        "embeddings": 6,
+        "mtp_attention": 8,
+        "mtp_moe_shared": 8,
+        "mtp_moe_routed_up": 6,
+        "mtp_moe_routed_down": 6,
+        "mtp_fusion": 8,
+    },
     # For dense NemotronH variants with no MoE at all (e.g. Nemotron-3-Nano-4B).
     # See gptq_stock_convert.py's COMPONENT_BIT_RECIPES for the full rationale.
     "jang-dense": {

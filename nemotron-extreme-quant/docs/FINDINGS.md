@@ -1309,3 +1309,29 @@ Related operational note: `sudo sysctl iogpu.wired_limit_mb=22000` (used
 earlier to give this 17GB model headroom) does **not** survive a reboot. It
 was back at 0 (default, 19.07GB on this Mac) on 2026-09-23. At the default
 limit, a 400-token prompt with the old MTP code was enough to OOM.
+
+## Nemotron-Labs Cascade-3 30B-A3B (2026-12-22)
+
+Same architecture as Nemotron 3 Nano 30B-A3B (`nemotron_h`, no MTP head, text only), so the pipeline
+ran unchanged apart from two fixes. One-shot GPTQ, 64 x 512 calibration tokens, half wikitext-2
+train and half Python code. Against BF16 in MLX, 20 x 512 tokens each (`poc/cascade3_mlx.sh`):
+
+| recipe | routed experts up / down | GB | PPL text / code | KL text / code | top-1 text / code |
+|---|---|---|---|---|---|
+| `jang` | 4 / 3 bit | 16.76 | +7.8 % / +7.4 % | 0.153 / 0.124 | 82.5 % / 88.0 % |
+| `jang-moe5` (new) | 5 / 5 bit | 22.27 | +0.9 % / +0.5 % | 0.039 / 0.027 | 91.2 % / 94.1 % |
+
+The routed experts hold nearly all the loss: 5.5 GB more on them cuts KL about four times. Published
+as `roman220220/Nemotron-Labs-Cascade-3-30B-A3B-gptq-mlx-jang` (5/5) and `-small` (4/3). Both solved
+two arithmetic prompts, fixed an off-by-one bug and made a correct tool call. No benchmarks, no Mac
+speed. No GGUF: several community builds exist.
+
+Pipeline fixes:
+- `gptq_stock_convert.py` kept every block's captured activations until the end. With 64 chunks that
+  plus the model moved to the CPU passed 250 GB, and the process was killed at the save, after all
+  52 blocks were done. Activations are now dropped block by block.
+- transformers 5.27's default MoE forward reads the GPU's memory clock, which torch 2.9 doesn't
+  report. `--experts-implementation grouped_mm` avoids it.
+
+Changing `HF_HOME` on a pod also moves the token lookup: anonymous requests were rate limited. Set
+`HF_TOKEN_PATH` too.

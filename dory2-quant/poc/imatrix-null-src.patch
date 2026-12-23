@@ -1,0 +1,9 @@
+--- a/tools/imatrix/imatrix.cpp
++++ b/tools/imatrix/imatrix.cpp
+@@ -563,3 +563,6 @@
+     const struct ggml_tensor * src0 = t->src[0];
+     const struct ggml_tensor * src1 = t->src[1];
++    if (src0 == nullptr || src1 == nullptr) {
++        return false; // e.g. GGML_OP_ARANGE has no sources
++    }
+     std::string wname = filter_tensor_name(src0->name);

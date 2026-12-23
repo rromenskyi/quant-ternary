@@ -200,6 +200,41 @@
   "license": "Other"
  },
  {
+  "hf": "roman220220/Dory2.0-4B-gptq-mlx-jang",
+  "model": "dory-2-0-4b-ipsupport",
+  "framework": "other",
+  "variation": "mlx-gptq-jang",
+  "license": "Other"
+ },
+ {
+  "hf": "roman220220/Dory2.0-4B-gptq-mlx-jang-small",
+  "model": "dory-2-0-4b-ipsupport",
+  "framework": "other",
+  "variation": "mlx-gptq-jang-small",
+  "license": "Other"
+ },
+ {
+  "hf": "roman220220/Dory2.0-4B-GGUF-jang-imatrix",
+  "model": "dory-2-0-4b-ipsupport",
+  "framework": "gguf",
+  "variation": "jang-imatrix",
+  "license": "Other"
+ },
+ {
+  "hf": "roman220220/Nemotron-Labs-Cascade-3-30B-A3B-gptq-mlx-jang",
+  "model": "nemotron-labs-cascade-3-30b-a3b-ipsupport",
+  "framework": "other",
+  "variation": "mlx-gptq-jang",
+  "license": "Other"
+ },
+ {
+  "hf": "roman220220/Nemotron-Labs-Cascade-3-30B-A3B-gptq-mlx-jang-small",
+  "model": "nemotron-labs-cascade-3-30b-a3b-ipsupport",
+  "framework": "other",
+  "variation": "mlx-gptq-jang-small",
+  "license": "Other"
+ },
+ {
   "hf": "roman220220/Nemotron-3.5-Bolt-E4B-gptq-mlx-jang",
   "model": "nemotron-3-5-bolt-e4b-ipsupport",
   "framework": "other",
