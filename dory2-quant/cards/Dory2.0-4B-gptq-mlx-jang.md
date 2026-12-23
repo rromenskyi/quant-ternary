@@ -23,9 +23,8 @@ is a looped model: a shared block of 24 layers runs one to four times per
 token. More loops give better answers and shorter reasoning, from the same
 weights. This build is half the size of BF16 (8.2 GB) with no measurable perplexity loss.
 
-> **Needs our mlx-lm fork.** Released mlx-lm and LLMTray can't load Dory 2.0
-> yet. The model code is in
-> [ipsupport-llc/mlx-lm#79](https://github.com/ipsupport-llc/mlx-lm/pull/79);
+> **Needs our mlx-lm fork.** Released mlx-lm can't load Dory 2.0 yet; our fork
+> can ([ipsupport-llc/mlx-lm](https://github.com/ipsupport-llc/mlx-lm), `main`).
 > LLMTray gets it with a later update of its runtime.
 
 ## Measured
@@ -52,7 +51,7 @@ scores are for BF16. Speed on a Mac is not measured yet.
 ## Usage
 
 ```bash
-pip install "git+https://github.com/ipsupport-llc/mlx-lm.git@refs/pull/79/head"
+pip install "git+https://github.com/ipsupport-llc/mlx-lm.git@main"
 mlx_lm.server --model roman220220/Dory2.0-4B-gptq-mlx-jang --recurrent-loops 2 --temp 1.0 --top-p 0.95
 ```
 
