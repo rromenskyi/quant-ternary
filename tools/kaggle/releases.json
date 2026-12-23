@@ -419,5 +419,12 @@
   "framework": "gguf",
   "variation": "jang-imatrix",
   "license": "Apache 2.0"
+ },
+ {
+  "hf": "roman220220/Mistral-5-Nano-95B-A7B-GGUF-jang-imatrix",
+  "model": "mistral-5-nano-95b-a7b-ipsupport",
+  "framework": "gguf",
+  "variation": "jang-imatrix",
+  "license": "Other"
  }
 ]

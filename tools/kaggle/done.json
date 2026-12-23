@@ -15,5 +15,6 @@
  "romanromenskyi/ornith-1-5-35b-a3b-ipsupport/other/mlx-dflash2-drafter": "7bdebce0c31ca9cf7c663a311a040e32f1831872",
  "romanromenskyi/muse-glimmer-1-5-30b-ipsupport/other/mlx-dflash2-drafter": "46b15836fd04cfefd7a8ef0eb43b4a046adc06d0",
  "romanromenskyi/muse-glimmer-1-5-30b-ipsupport/other/mlx-qad-jang": "1d4a0215ae0f7bafeafa3d8141009b67977fd49e",
- "romanromenskyi/muse-glimmer-1-5-30b-ipsupport/gguf/jang-imatrix": "e9ff60454e04d4ec7a6f2570d6bdd0def7576c75"
+ "romanromenskyi/muse-glimmer-1-5-30b-ipsupport/gguf/jang-imatrix": "e9ff60454e04d4ec7a6f2570d6bdd0def7576c75",
+ "romanromenskyi/mistral-5-nano-95b-a7b-ipsupport/gguf/jang-imatrix": "cde60c5cddeebd78cde9482b6b644f1116199d9c"
 }
