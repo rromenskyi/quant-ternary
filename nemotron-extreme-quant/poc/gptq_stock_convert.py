@@ -100,6 +100,21 @@ COMPONENT_BIT_RECIPES = {
         "mtp_moe_routed_down": 6,
         "mtp_fusion": 8,
     },
+    # "jang" with 5-bit routed experts, for machines with 32 GB and more.
+    "jang-moe5": {
+        "attention": 8,
+        "mamba": 6,
+        "moe_shared": 8,
+        "moe_routed_up": 5,
+        "moe_routed_down": 5,
+        "lm_head": 8,
+        "embeddings": 6,
+        "mtp_attention": 8,
+        "mtp_moe_shared": 8,
+        "mtp_moe_routed_up": 6,
+        "mtp_moe_routed_down": 6,
+        "mtp_fusion": 8,
+    },
     # For DENSE NemotronH variants with no MoE at all (e.g.
     # nvidia/NVIDIA-Nemotron-3-Nano-4B-BF16: 42 layers, {mamba: 21,
     # mlp: 17, attention: 4}, no layers_block_type "moe" entries). Unlike
@@ -650,6 +665,11 @@ def main():
     parser.add_argument("--group-size", type=int, required=True, help="must match the group_size the downstream mlx_lm.convert -q run uses")
     parser.add_argument("--calib-chunks", type=int, default=24)
     parser.add_argument("--calib-chunk-tokens", type=int, default=512)
+    parser.add_argument(
+        "--experts-implementation", default=None,
+        help="transformers' MoE forward (e.g. grouped_mm). Its default, auto, needs a torch that reports "
+        "the GPU's memory clock (fails on 2.9); the implementations are numerically equivalent.",
+    )
     parser.add_argument("--min-expert-tokens", type=int, default=8)
     parser.add_argument("--moe-subbatch", type=int, default=12)
     parser.add_argument("--gptq-device", default="cuda", choices=["cpu", "cuda", "mps"])
@@ -721,8 +741,9 @@ def main():
     device = "cuda"
     print(f"Loading {model_path} ...", flush=True)
     tokenizer = AutoTokenizer.from_pretrained(model_path, trust_remote_code=False)
+    extra = {"experts_implementation": args.experts_implementation} if args.experts_implementation else {}
     model = AutoModelForCausalLM.from_pretrained(
-        model_path, dtype=torch.bfloat16, trust_remote_code=False, device_map=device
+        model_path, dtype=torch.bfloat16, trust_remote_code=False, device_map=device, **extra
     )
     model.eval()
 
@@ -826,7 +847,9 @@ def main():
                 dense_acts[i] = captured
 
         if kind == "moe":
-            expert_inputs, shared_inputs = moe_acts[i]
+            # pop: a block's activations are not needed again, and all of them plus the model at
+            # save time did not fit in 250 GB of RAM (30B model, 64 chunks).
+            expert_inputs, shared_inputs = moe_acts.pop(i)
             stats = quantize_moe_block(
                 block, expert_inputs, shared_inputs, args.min_expert_tokens, args.gptq_device,
                 args.moe_subbatch, args.bits, args.group_size,
@@ -840,7 +863,7 @@ def main():
                 f"total_elapsed={time.time() - run_start:.0f}s", flush=True,
             )
         else:
-            activations = dense_acts.get(i, {})
+            activations = dense_acts.pop(i, {})
             quantized = quantize_dense_block(
                 block, kind, activations, args.bits, args.group_size,
                 recipe=args.quant_recipe, layer_idx=i, num_layers=len(block_types), upgrade_set=upgrade_set,
@@ -854,6 +877,7 @@ def main():
         if args.checkpoint_every and (i - args.start_block + 1) % args.checkpoint_every == 0:
             save_checkpoint(model, tokenizer, args.output, i, args)
 
+    expert_inputs = shared_inputs = activations = None
     model = model.to("cpu")
     model.generation_config.do_sample = True
     model.save_pretrained(args.output)
