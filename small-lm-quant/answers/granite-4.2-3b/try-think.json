@@ -1,0 +1,83 @@
+{
+ "ru_explain": {
+  "finish": "stop",
+  "tokens": 676,
+  "s": 17.7,
+  "answer": "KV-кеш — это «запись» предыдущих токенов и их контекста, которую модель сохраняет, чтобы не пересчитывать их каждый раз. Контекст модели — это часть входных данных (например, предыдущие слова), которую модель реально учитывает при обработке текущего токена. KV-кеш помогает быстрее обучать и запускать модель, тогда как контекст модели определяет, какие данные модель в данный момент видит.",
+  "calls": null,
+  "think": 1653
+ },
+ "ru_log": {
+  "finish": "stop",
+  "tokens": 3063,
+  "s": 58.3,
+  "answer": "Что сломалось:  \nОперация бэкапа (rsync) вышла из строя из-за полного места на диске. В логе указано, что дисковое пространство на `/srv` было почти исчерпано (91% упомянуто в строке `WARN  pool-2 disk usage 91% on /srv`), и rsync не смог записать файл бэкапа (`/srv/backup/db.tar`), получив ошибку `No space left on device`.\n\nПочему это произошло:  \nПри попытке выполнить бэкап rsync пытался записать данные в `/srv/backup/db.tar`, но на диске `/srv` оставшееся свободное место было недостаточно (91% заполнено). Это привело к `rsync exited with code 12` и последующей ошибке `No space left on device (28)`.  \n\nДва команды, которые следует выполнить **первыми** (для диагностики и быстрой оценки, где удается освободить место):\n\n1. `df -h /srv`  \n   *Показывает текущее использование места на разделе `/srv` (процент заполнения, оставшееся свободное место и метаданные).*  \n   → Это подтверждает уровень заполнения (91% в логе) и помогает убедиться, что проблема действительно в `/srv`.\n\n2. `du -sh /srv`  \n   *Показывает общее использованное место внутри каталога `/srv` (в MB/GB), позволяя быстро определить самые большие подкаталоги (например, `/srv/backup`, временные файлы, дублирующие данные).*  \n   → Это поможет найти именно, где занимается большое место (чтобы затем удалить старые бэкапы, временные файлы или дубликаты).\n\n> После выполнения этих команд вы сможете:  \n> - Увидеть, что именно занимает место (например, `du -sh /srv/backup` или `du -sh /srv/*`).  \n> - Специализированные команды очистки (например, `find /srv/backup -type f -mtime +7 -delete` для удаления старых бэкапов более 7 дней) можно применять уже зная точное место нагрузки.  \n> Эти две команды — наиболее полезные первыми шаги, так как они давно предлагают диагностику, а не прямую исправление (что было бы рискованным без понимания причины).\n\n*(Если после `df -h /srv` и `du -sh /srv` вы увидите, что `/srv/backup` занимает почти всё свободное место, можно сразу удалить старые бэкапы или временные файлы, например:)*  \n`rm -rf /srv/backup/*`  \n*(или более безопасный вариант: `find /srv/backup -type f -mtime +3 -delete` — удаление файлов старше 3 дней).*\n\nНо по заданию вы просите только две команды для выполнения **первыми** — именно `df -h /srv` и `du -sh /srv` соответствуют этому требованию.",
+  "calls": null,
+  "think": 6928
+ },
+ "ru_mail": {
+  "finish": "stop",
+  "tokens": 324,
+  "s": 9.7,
+  "answer": "Где находится мой заказ? Я жду уже неделю — пожалуйста, помочь.",
+  "calls": null,
+  "think": 771
+ },
+ "ru_logic": {
+  "finish": "stop",
+  "tokens": 5856,
+  "s": 87.3,
+  "answer": "5\n\nВ семье 3 брата и 2 сестры, значит всего 5 детей.",
+  "calls": null,
+  "think": 17577
+ },
+ "ru_json": {
+  "finish": "stop",
+  "tokens": 469,
+  "s": 13.1,
+  "answer": "{\n  \"name\": \"Иван Петров\",\n  \"date\": \"2026-03-03\",\n  \"amount\": 1250.5,\n  \"currency\": \"eur\"\n}",
+  "calls": null,
+  "think": 1138
+ },
+ "en_code": {
+  "finish": "stop",
+  "tokens": 1395,
+  "s": 33.4,
+  "answer": "def merge_intervals(intervals):\n    if not intervals:\n        return []\n    intervals.sort(key=lambda x: x[0])\n    merged = [intervals[0]]\n    for i in range(1, len(intervals)):\n        last = merged[-1]\n        if intervals[i][0] <= last[1]:\n            merged[-1] = [last[0], max(last[1], intervals[i][1])]\n        else:\n            merged.append(intervals[i])\n    return merged",
+  "calls": null,
+  "think": 4545
+ },
+ "en_bug": {
+  "finish": "stop",
+  "tokens": 1011,
+  "s": 25.1,
+  "answer": "for i in range(len(xs)):",
+  "calls": null,
+  "think": 3308
+ },
+ "en_math": {
+  "finish": "stop",
+  "tokens": 1723,
+  "s": 38.9,
+  "answer": "The filling rates (fraction of the tank per hour) are  \n\n- Pipe A: \\(\\frac{1}{6}\\)  \n- Pipe B: \\(\\frac{1}{9}\\)  \n- Drain: \\(-\\frac{1}{12}\\) (it removes water at the rate needed to empty the tank in 12 h).\n\nNet rate when all three are open  \n\n\\[\nr=\\frac{1}{6}+\\frac{1}{9}-\\frac{1}{12}\n   =\\frac{6+4-3}{36}\n   =\\frac{7}{36}\\ \\text{tank per hour}.\n\\]\n\nStarting from empty, the time \\(t\\) required to fill the whole tank satisfies  \n\n\\[\nr\\,t = 1\\quad\\Longrightarrow\\quad\n\\frac{7}{36}\\,t = 1\n\\;\\Longrightarrow\\;\nt = \\frac{36}{7}\\ \\text{hours}.\n\\]\n\nThus the exact fractional time needed is  \n\n\\[\n\\boxed{\\frac{36}{7}}.\n\\]",
+  "calls": null,
+  "think": 4668
+ },
+ "tool": {
+  "finish": "tool_calls",
+  "tokens": 252,
+  "s": 8.1,
+  "answer": "",
+  "calls": [
+   {
+    "type": "function",
+    "function": {
+     "name": "run_shell",
+     "arguments": "{\"command\":\"df -h /srv\"}"
+    },
+    "id": "henS9erBWlQwONmmbqlCkcEViIdPjXXG"
+   }
+  ],
+  "think": 805
+ }
+}

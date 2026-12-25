@@ -1,0 +1,83 @@
+{
+ "explain": {
+  "finish": "stop",
+  "tokens": 445,
+  "s": 19.6,
+  "answer": "The **model’s context** is the broader information the model can use to understand and respond—essentially the relevant history or window of tokens around the conversation. **A KV cache** is a temporary storage that keeps summarized key-value pairs from recent context so the model can reuse them quickly during generation instead of recomputing everything. In simple terms, context is the **overall picture** the model relies on, while the KV cache is a **fast, memory-efficient way to remember recent parts** of that context for quicker next-step prediction.",
+  "calls": null,
+  "think": 1547
+ },
+ "log": {
+  "finish": "stop",
+  "tokens": 3885,
+  "s": 115.1,
+  "answer": "## What broke & why\n\n**Root cause:** The server’s `/srv` filesystem became **full / exhausted of free space**.\n\nLog interpretation:\n\n1. **`WARN pool-2 disk usage 91% on /srv`**  \n   → Storage on `/srv` was already nearly full.\n\n2. **`ERROR backup.service: rsync exited with code 12`**  \n   → `rsync` failed during the backup operation. In rsync terms, this indicates a **write/transfer error**.\n\n3. **`INFO backup.service: retry in 600 s`**  \n   → The service scheduled a retry, but the underlying storage problem is still present.\n\n4. **`ERROR backup.service: rsync: write failed on \"/srv/backup/db.tar\": No space left on device (28)`**  \n   → This is definitive: **Linux `ENOSPC` / “No space left on device”**. The backup cannot write `/srv/backup/db.tar` because `/srv` has no remaining disk space.\n\n**Result:** The backup service broke because the destination storage backing `/srv` is full. The scheduled 600-second retry will likely fail again until storage is freed or expanded.\n\n---\n\n## Two commands to run **first**\n\nRun these as root/with `sudo` to diagnose the disk pressure safely:\n\n### 1. Confirm disk usage\n```bash\nsudo df -h /srv\n```\nOptionally also check the backup directory specifically:\n```bash\nsudo df -h /srv/backup\n```\n\n### 2. Identify what is consuming the space\n```bash\nsudo du -xhd1 /srv\n```\nIf you want to focus only on the backup area:\n```bash\nsudo du -xhd1 /srv/backup\n```\n\n`du -xhd1` lists directories/files by size, helping you determine which old backups, temp files, logs, or archives can be safely removed/archived.\n\n---\n\n## Recommended next steps after running those commands\n\n1. **Free sufficient disk space** by:\n   - Deleting/archiving old or redundant backups,\n   - Cleaning temporary files,\n   - Expanding the `/srv` partition/storage if needed.\n2. Re-run `sudo df -h /srv` to confirm there is enough headroom.\n3. Restart/retry `backup.service` and monitor the log until `rsync` exits successfully.\n\n> **Bottom line:** The failure is caused by **disk exhaustion on `/srv`**, not merely a transient backup retry issue. First run **`sudo df -h /srv`** and **`sudo du -xhd1 /srv`** to confirm and locate the space hogging the filesystem.",
+  "calls": null,
+  "think": 11638
+ },
+ "mail": {
+  "finish": "stop",
+  "tokens": 442,
+  "s": 19.4,
+  "answer": "**Polite & brief rewrite:**\n\n> “Could you please let me know where my order is and its current status? I’ve been waiting for a week, and I’d also appreciate confirmation that the team is currently working. Thank you!”",
+  "calls": null,
+  "think": 1659
+ },
+ "logic": {
+  "finish": "stop",
+  "tokens": 1355,
+  "s": 52.4,
+  "answer": "**6 children**  \nAnna plus the three brothers and the two sisters (shared by all brothers) make **6** children in the family.",
+  "calls": null,
+  "think": 5820
+ },
+ "json": {
+  "finish": "stop",
+  "tokens": 478,
+  "s": 20.7,
+  "answer": "{\"name\":\"Ivan Petrov\",\"date\":\"2026-03-03\",\"amount\":1250.50,\"currency\":\"EUR\"}",
+  "calls": null,
+  "think": 1411
+ },
+ "sql": {
+  "finish": "stop",
+  "tokens": 653,
+  "s": 27.0,
+  "answer": "```sql\nSELECT u.id, u.name, SUM(o.total) AS total_spent\nFROM users u\nJOIN orders o ON o.user_id = u.id\nWHERE o.created_at >= '2026-01-01'\n  AND o.created_at < '2027-01-01'\nGROUP BY u.id, u.name\nORDER BY total_spent DESC\nLIMIT 3;\n```",
+  "calls": null,
+  "think": 1799
+ },
+ "summary": {
+  "finish": "stop",
+  "tokens": 366,
+  "s": 16.6,
+  "answer": "- The city council voted **7–2** on Tuesday to close **Main Street to cars on weekends from May to September**, rejecting shop owners’ request for a one-month trial.\n- **Buses will be rerouted via Oak Avenue**, and the policy will be reviewed in **October**.",
+  "calls": null,
+  "think": 1314
+ },
+ "facts": {
+  "finish": "stop",
+  "tokens": 274,
+  "s": 12.7,
+  "answer": "1) **Canberra**  \n2) **W**  \n3) **Mikhail Bulgakov**  \n4) **5432**  \n5) **1989**",
+  "calls": null,
+  "think": 727
+ },
+ "tool": {
+  "finish": "tool_calls",
+  "tokens": 121,
+  "s": 5.4,
+  "answer": "I'll check the free space on /srv for you using the `df` command.",
+  "calls": [
+   {
+    "type": "function",
+    "function": {
+     "name": "run_shell",
+     "arguments": "{\"command\":\"df -h /srv\"}"
+    },
+    "id": "uWYfbzbkfKx2GehDJWcSij1qLgFK5rz3"
+   }
+  ],
+  "think": 249
+ }
+}

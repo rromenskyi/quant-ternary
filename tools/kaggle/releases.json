@@ -461,5 +461,82 @@
   "framework": "gguf",
   "variation": "jang-imatrix",
   "license": "Other"
+ },
+ {
+  "hf": "roman220220/Aion-1.0-Instruct-2.3B-gptq-mlx-jang",
+  "model": "aion-1-0-instruct-2-3b-ipsupport",
+  "framework": "other",
+  "variation": "mlx-gptq-jang",
+  "license": "MIT"
+ },
+ {
+  "hf": "roman220220/Aion-1.0-Instruct-2.3B-gptq-mlx-jang-small",
+  "model": "aion-1-0-instruct-2-3b-ipsupport",
+  "framework": "other",
+  "variation": "mlx-gptq-jang-small",
+  "license": "MIT"
+ },
+ {
+  "hf": "roman220220/Aion-1.0-Instruct-2.3B-GGUF-jang-imatrix",
+  "model": "aion-1-0-instruct-2-3b-ipsupport",
+  "framework": "gguf",
+  "variation": "jang-imatrix",
+  "license": "MIT"
+ },
+ {
+  "hf": "roman220220/MiniCPM5-2B-GGUF-jang-imatrix",
+  "model": "minicpm5-2b-ipsupport",
+  "framework": "gguf",
+  "variation": "jang-imatrix",
+  "license": "Apache 2.0"
+ },
+ {
+  "hf": "roman220220/granite-4.2-3b-GGUF-jang-imatrix",
+  "model": "granite-4-2-3b-ipsupport",
+  "framework": "gguf",
+  "variation": "jang-imatrix",
+  "license": "Apache 2.0"
+ },
+ {
+  "hf": "roman220220/Nanbeige4.3-3B-GGUF-jang-imatrix",
+  "model": "nanbeige4-3-3b-ipsupport",
+  "framework": "gguf",
+  "variation": "jang-imatrix",
+  "license": "Apache 2.0"
+ },
+ {
+  "hf": "roman220220/MiniCPM5-2B-gptq-mlx-jang",
+  "model": "minicpm5-2b-ipsupport",
+  "framework": "other",
+  "variation": "mlx-gptq-jang",
+  "license": "Apache 2.0"
+ },
+ {
+  "hf": "roman220220/MiniCPM5-2B-gptq-mlx-jang-small",
+  "model": "minicpm5-2b-ipsupport",
+  "framework": "other",
+  "variation": "mlx-gptq-jang-small",
+  "license": "Apache 2.0"
+ },
+ {
+  "hf": "roman220220/granite-4.2-3b-gptq-mlx-jang",
+  "model": "granite-4-2-3b-ipsupport",
+  "framework": "other",
+  "variation": "mlx-gptq-jang",
+  "license": "Apache 2.0"
+ },
+ {
+  "hf": "roman220220/granite-4.2-3b-gptq-mlx-jang-small",
+  "model": "granite-4-2-3b-ipsupport",
+  "framework": "other",
+  "variation": "mlx-gptq-jang-small",
+  "license": "Apache 2.0"
+ },
+ {
+  "hf": "roman220220/Nanbeige4.3-3B-gptq-mlx-jang",
+  "model": "nanbeige4-3-3b-ipsupport",
+  "framework": "other",
+  "variation": "mlx-gptq-jang",
+  "license": "Apache 2.0"
  }
 ]

@@ -1,0 +1,83 @@
+{
+ "explain": {
+  "finish": "stop",
+  "tokens": 140,
+  "s": 11.3,
+  "answer": "The model's context is the information it's currently focusing on. The KV cache is like a memory that saves past information so it doesn't have to be repeated. This helps the model stay efficient when processing long conversations. Without it, the model would have to remember everything from the beginning every time.",
+  "calls": null,
+  "think": 381
+ },
+ "log": {
+  "finish": "stop",
+  "tokens": 1186,
+  "s": 61.8,
+  "answer": "The backup failed because the destination disk (or backup directory) ran out of space. The log shows a warning at 21:03:11 that `/srv` is at 91% disk usage, and then at 21:17:50 the rsync operation gave the error `No space left on device (28)`, causing the backup to crash.\n\nTo diagnose and resolve the issue, run these two commands first:\n\n1. **`df -h`** – Check available disk space on the filesystem. This will show free space, used space, and any per-disk limits.\n2. **`du -sh /srv/backup`** – Summarize the disk usage of the backup directory. This helps identify what files are taking up the space so you can free them.\n\nOnce you have the free space and the largest consumers, you can clean up old backups, move data, or adjust storage.",
+  "calls": null,
+  "think": 3404
+ },
+ "mail": {
+  "finish": "stop",
+  "tokens": 378,
+  "s": 23.7,
+  "answer": "I'm writing to check on my order. I've been waiting, and I'd appreciate any assistance or an update.",
+  "calls": null,
+  "think": 1374
+ },
+ "logic": {
+  "finish": "stop",
+  "tokens": 1815,
+  "s": 91.7,
+  "answer": "5. Anna, her three brothers, and one other sister make a total of five children.",
+  "calls": null,
+  "think": 8248
+ },
+ "json": {
+  "finish": "stop",
+  "tokens": 670,
+  "s": 36.0,
+  "answer": "{\"name\":\"Ivan Petrov\",\"date\":\"2026-03-03\",\"amount\":1250.5,\"currency\":\"EUR\"}",
+  "calls": null,
+  "think": 2068
+ },
+ "sql": {
+  "finish": "stop",
+  "tokens": 1369,
+  "s": 70.7,
+  "answer": "```sql\nSELECT u.id, u.name, SUM(o.total) AS total_spending\nFROM users AS u\nJOIN orders AS o\n  ON u.id = o.user_id\nWHERE o.created_at >= '2026-01-01'  AND o.created_at < '2026-12-31'\nGROUP BY u.id, u.name\nORDER BY total_spending DESC\nLIMIT 3;\n```",
+  "calls": null,
+  "think": 4554
+ },
+ "summary": {
+  "finish": "stop",
+  "tokens": 402,
+  "s": 25.1,
+  "answer": "* The city council voted to close Main Street to cars on weekends from May to September.\n* Buses will be rerouted via Oak Avenue, and the policy will be reviewed in October.",
+  "calls": null,
+  "think": 1438
+ },
+ "facts": {
+  "finish": "stop",
+  "tokens": 63,
+  "s": 7.3,
+  "answer": "1) Canberra  \n2) W  \n3) Mikhail Bulgakov  \n4) 5432  \n5) 1989",
+  "calls": null,
+  "think": 151
+ },
+ "tool": {
+  "finish": "tool_calls",
+  "tokens": 64,
+  "s": 7.3,
+  "answer": "",
+  "calls": [
+   {
+    "type": "function",
+    "function": {
+     "name": "run_shell",
+     "arguments": "{\"command\":\"df -h /srv\"}"
+    },
+    "id": "ha3Xy6YuJL44vsOOdtUkHqs8iWv7OW6B"
+   }
+  ],
+  "think": 149
+ }
+}
