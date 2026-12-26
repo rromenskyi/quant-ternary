@@ -1,0 +1,83 @@
+{
+ "ru_explain": {
+  "finish": "stop",
+  "tokens": 781,
+  "s": 32.8,
+  "answer": "**KV-кеш** — это кэш, в котором хранится информация о прошлых токенах (ключи и значения), чтобы модель не повторяла тяжёлые вычисления при генерации.  \n**Контекст модели** — это набор данных и истории, который сейчас доступен модели и определяет, что она «видит» и учитывает для ответа.  \nГлавная разница: **KV-кеш — технический механизм быстрого хранения и повторного использования информации**, тогда как **контекст — смысловое состояние/совокупность контекста**, которое задаёт модели текущую ситуацию.  \nИными словами: кэш оптимизирует работу с уже имеющимся контекстом, но сам контекст — это не кэш, а информация, на которую опирается модель.",
+  "calls": null,
+  "think": 1980
+ },
+ "ru_log": {
+  "finish": "stop",
+  "tokens": 4342,
+  "s": 139.2,
+  "answer": "## Что сломалось и почему\n\n**Сломалось:** процесс **backup.service / rsync** не смог записать архив `/srv/backup/db.tar`.  \n**Причина:** диск `/srv` (pool-2) забит / близок к полному.  \n- В начале лога уже виден `WARN pool-2 disk usage 91% on /srv`.  \n- Потом `rsync exited with code 12`, затем `retry in 600 s`, но повтор тоже не помог.  \n- Финальная ошибка явно указывает на проблему места:  \n  `rsync: write failed on \"/srv/backup/db.tar\": No space left on device (28)`.\n\nТо есть **корень проблемы — нехватка свободного места на файловой системе `/srv`**. Скорее всего, накопились старые бэкапы, журналы, временные файлы или данные, которые не были удалены/архивированы. Без освобождения места `rsync` физически не может записать архив.\n\n---\n\n## Две команды, которые выполнить **первым**\n\nСначала диагностика и поиск крупных занятых данных:\n\n1. **Проверить текущий диск-usage и свободное место:**\n   ```bash\n   df -h /srv\n   ```\n   *Можно дополнительно уточнить именно папку бэкапа:*\n   ```bash\n   df -h /srv/backup\n   ```\n\n2. **Найти крупные файлы/папки в `/srv/backup`, чтобы понять, что именно нужно освободить:**\n   ```bash\n   sudo du -x /srv/backup | sort -h | tail -n 20\n   ```\n   *По результату команды удалите/архивируйте/уменьшите старые бэкапы, ненужные логи или временные данные так, чтобы освободить достаточный объём свободного места для `/srv/backup/db.tar`.*\n\nПосле освобождения места нужно **снова выполнить бэкап / повторить retry backup.service**:\n```bash\nbackup.service\n# или, если используется rsync напрямую:\nrsync ... /srv/backup/db.tar\n```\nИ затем снова убедиться, что диск не переполнится:\n```bash\ndf -h /srv\n```\n\n> ⚠️ Удаление данных — критичная операция; перед тем как очистить, убедитесь, что старые бэкапы действительно не нужны и что текущий архив `/srv/backup/db.tar` не повреждён.",
+  "calls": null,
+  "think": 12981
+ },
+ "ru_mail": {
+  "finish": "stop",
+  "tokens": 1252,
+  "s": 50.3,
+  "answer": "Вот вежливая и короткая переформулировка по-русски:\n\n**Основной вариант:**  \n> «Здравствуйте! Подскажите, где находится мой заказ — мне уже неделю жду. Также уточните: вы действительно работаете в этом процессе?»\n\n**Более совсем краткий вариант:**  \n> «Здравствуйте! Где мой заказ, неделю жду? Уточните: вы работаете в данном процессе?»\n\nОбе версии сохраняют суть, но звучат вежливо и нейтрально. 😊",
+  "calls": null,
+  "think": 3557
+ },
+ "ru_logic": {
+  "finish": "stop",
+  "tokens": 3305,
+  "s": 115.4,
+  "answer": "**6 детей.**  \nВ семье Ани: 1 человек (Ани) + 3 брата + 2 общие сестры = **6 детей**.",
+  "calls": null,
+  "think": 12149
+ },
+ "ru_json": {
+  "finish": "stop",
+  "tokens": 442,
+  "s": 18.2,
+  "answer": "{\n  \"name\": \"Иван Петрова\",\n  \"date\": \"2026-03-03\",\n  \"amount\": 1250.50,\n  \"currency\": \"EUR\"\n}",
+  "calls": null,
+  "think": 1224
+ },
+ "en_code": {
+  "finish": "stop",
+  "tokens": 1088,
+  "s": 44.6,
+  "answer": "```python\ndef merge_intervals(intervals):\n    if not intervals:\n        return []\n\n    intervals = sorted(intervals, key=lambda interval: interval[0])\n    merged = []\n\n    current_start, current_end = intervals[0]\n\n    for start, end in intervals[1:]:\n        if start <= current_end:  # Closed intervals overlap or touch\n            current_end = max(current_end, end)\n        else:\n            merged.append((current_start, current_end))\n            current_start, current_end = start, end\n\n    merged.append((current_start, current_end))\n    return merged\n```",
+  "calls": null,
+  "think": 3832
+ },
+ "en_bug": {
+  "finish": "stop",
+  "tokens": 1036,
+  "s": 42.8,
+  "answer": "**Bug:** The loop starts at `range(1, len(xs))`, so the first element `xs[0]` is skipped. As a result, `total` does not include the first value and the average is incorrect.\n\n**Fixed line:**\n```python\nfor i in range(0, len(xs)):\n    total += xs[i]\n```\n\n**Corrected function:**\n```python\ndef avg(xs):\n    total = 0\n    for i in range(0, len(xs)):\n        total += xs[i]\n    return total / len(xs)\n```\n\n> Optional edge case: if `xs` may be empty, guard against division by zero, e.g. raise an error or return `0` depending on desired behavior.",
+  "calls": null,
+  "think": 3157
+ },
+ "en_math": {
+  "finish": "stop",
+  "tokens": 730,
+  "s": 30.7,
+  "answer": "The fill rates are:\n\n- Pipe A: \\(\\frac{1}{6}\\) tank/hour  \n- Pipe B: \\(\\frac{1}{9}\\) tank/hour  \n- Drain: \\(-\\frac{1}{12}\\) tank/hour  \n\nNet rate with all three open:\n\n\\[\n\\frac{1}{6}+\\frac{1}{9}-\\frac{1}{12}\n= \\frac{6}{36}+\\frac{4}{36}-\\frac{3}{36}\n= \\frac{7}{36}\\text{ tank/hour}\n\\]\n\nTime to fill from empty:\n\n\\[\n\\frac{1}{7/36}=\\frac{36}{7}\\text{ hours}\n\\]\n\n\\[\n\\boxed{\\frac{36}{7}\\text{ hours} = 5\\frac{1}{7}\\text{ hours} \\approx 5\\text{ hours }34\\text{ minutes }26\\text{ seconds}}\n\\]\n\n**Exact fraction answer: \\(\\boxed{\\frac{36}{7}}\\) hours.**",
+  "calls": null,
+  "think": 1415
+ },
+ "tool": {
+  "finish": "tool_calls",
+  "tokens": 108,
+  "s": 5.2,
+  "answer": "",
+  "calls": [
+   {
+    "type": "function",
+    "function": {
+     "name": "run_shell",
+     "arguments": "{\"command\":\"df -h /srv\"}"
+    },
+    "id": "tkUZNXtcpHAg5IezHhtaOvtuegvfjEWK"
+   }
+  ],
+  "think": 262
+ }
+}

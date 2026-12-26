@@ -1,0 +1,83 @@
+{
+ "explain": {
+  "finish": "stop",
+  "tokens": 553,
+  "s": 16.4,
+  "answer": "The **model’s context** is the full set of information the model uses to understand and respond—such as the prompt and prior tokens.  \nA **KV cache** is a temporary memory store that keeps compact key-value snapshots of recent tokens to reuse them.  \nIt speeds up generation by avoiding repeated computation, while the context provides the broader understanding the model needs.  \nSo, **context is broader and conceptual**, whereas **KV cache is an optimization built on recent context for faster processing**.",
+  "calls": null,
+  "think": 2038
+ },
+ "log": {
+  "finish": "stop",
+  "tokens": 3940,
+  "s": 95.1,
+  "answer": "## What broke & why\n\n**What broke:** The backup process (`backup.service` / `rsync`) failed because **`/srv` ran out of disk space**.\n\n**Why:**\n- The log warning at `21:03` showed `/srv` at **91% usage**.\n- `rsync` exited with **code 12** and scheduled a retry in 600s.\n- At `21:17:50`, the actual write failed:\n\n> `rsync: write failed on \"/srv/backup/db.tar\": No space left on device (28)`\n\nThat means the filesystem on `/srv` is **full**; the backup cannot allocate space to write `/srv/backup/db.tar`. This breaks the backup operation. The `(28)` is an underlying “no space left” error/errno, not necessarily a hardware failure—first treat it as capacity exhaustion.\n\n---\n\n## Two commands to run **first**\n\nRun these in order to confirm the full-disk state and identify what is consuming space:\n\n1. **Confirm disk capacity / current usage**\n   ```bash\n   df -h /srv\n   ```\n   *Purpose:* Verify that `/srv` is indeed full and see available space.\n\n2. **Find the largest space consumers on `/srv`**\n   ```bash\n   sudo du -xhd1 /srv\n   ```\n   *Purpose:* Identify which directories/files are eating the disk so you can safely free space from the right place.\n\n> After inspecting the output, perform safe cleanup/retention actions—e.g., archive or delete old backups, compress/move large temp/log files, or expand `/srv` if needed. **Do not delete `/srv/backup/db.tar` blindly** unless you have confirmed it is no longer needed and the backup service is not actively using it.\n\nOnce space is freed, verify the backup service and retry:\n\n```bash\nsystemctl status backup.service\ndf -h /srv\n```\n\n**Bottom line:** The failure is caused by **disk exhaustion on `/srv`**, and the first two commands to run are:\n\n```bash\ndf -h /srv\nsudo du -xhd1 /srv\n```",
+  "calls": null,
+  "think": 12734
+ },
+ "mail": {
+  "finish": "stop",
+  "tokens": 355,
+  "s": 11.5,
+  "answer": "Here’s a polite and brief rewrite:\n\n**“Could you kindly let me know the status of my order? I’ve been waiting for a week, so I’d appreciate any update. Thank you!”**",
+  "calls": null,
+  "think": 1327
+ },
+ "logic": {
+  "finish": "stop",
+  "tokens": 2873,
+  "s": 72.8,
+  "answer": "**5 children**\n\nExplanation: Anna plus the three brothers and the two sisters (Anna being one of them) makes **3 + 2 = 5** children in the family.",
+  "calls": null,
+  "think": 12110
+ },
+ "json": {
+  "finish": "stop",
+  "tokens": 296,
+  "s": 9.8,
+  "answer": "{\"name\":\"Ivan Petrov\",\"date\":\"2026-03-03\",\"amount\":1250.50,\"currency\":\"EUR\"}",
+  "calls": null,
+  "think": 891
+ },
+ "sql": {
+  "finish": "stop",
+  "tokens": 721,
+  "s": 20.4,
+  "answer": "SELECT u.id, u.name, SUM(o.total) AS total_spending\nFROM users u\nJOIN orders o ON o.user_id = u.id\nWHERE o.created_at >= DATE '2026-01-01'\n  AND o.created_at < DATE '2027-01-01'\nGROUP BY u.id, u.name\nORDER BY total_spending DESC\nLIMIT 3;",
+  "calls": null,
+  "think": 2013
+ },
+ "summary": {
+  "finish": "stop",
+  "tokens": 398,
+  "s": 12.8,
+  "answer": "- The city council voted 7–2 on Tuesday to close Main Street to cars on weekends from May to September, rejecting shop owners’ request for a one-month trial.\n- Buses will be rerouted via Oak Avenue, and the policy will be reviewed in October.",
+  "calls": null,
+  "think": 1483
+ },
+ "facts": {
+  "finish": "stop",
+  "tokens": 238,
+  "s": 8.2,
+  "answer": "1. **Canberra**  \n2. **W**  \n3. **Mikhail Bulgakov**  \n4. **5432**  \n5. **1989**",
+  "calls": null,
+  "think": 754
+ },
+ "tool": {
+  "finish": "tool_calls",
+  "tokens": 145,
+  "s": 5.8,
+  "answer": "",
+  "calls": [
+   {
+    "type": "function",
+    "function": {
+     "name": "run_shell",
+     "arguments": "{\"command\":\"df -h /srv\"}"
+    },
+    "id": "8JiVfDHeLwSA7RvmNkngCvNogG5XF2fE"
+   }
+  ],
+  "think": 409
+ }
+}

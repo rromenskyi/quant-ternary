@@ -1,0 +1,83 @@
+{
+ "ru_explain": {
+  "finish": "stop",
+  "tokens": 771,
+  "s": 35.8,
+  "answer": "**KV-кеш** — это технический кэш ключей-значений из прошлых токенов/истории, который ускоряет работу модели за счёт быстрого доступа к уже сохранённым данным без повторного расчёта. **Контекст модели** — более широкое и смысловое понятие: это всё историческое и окружающая информация, которой распоряжается модель для понимания ситуации и формирования осмысленного ответа. По сути, **KV-кеш — оптимизированная «вспомогательная память» внутри работы с контекстом**, а **контекст модели — целостная область контекста**, над которым действует система/модель.",
+  "calls": null,
+  "think": 2105
+ },
+ "ru_log": {
+  "finish": "stop",
+  "tokens": 6089,
+  "s": 214.2,
+  "answer": "## Что сломалось и почему\n\n**Сломалось:** резервное копирование через `backup.service` / `rsync` не завершается и не может писать данные.  \n**Причина:** диск `/srv` (особенно каталог `/srv/backup`) заполнен до нужного предела. В логе:\n\n- `WARN pool-2 disk usage 91% on /srv` — уже высокая загрузка диска;\n- `rsync exited with code 12` — процесс копирования завершился с ошибкой;\n- `rsync: write failed on \"/srv/backup/db.tar\": No space left on device (28)` — явная ошибка **ENOSPC / “No space left on device”**, то есть не осталось свободного места для записи файла `db.tar`.\n\nПоэтому повторная попытка через `retry in 600 s` тоже не спасёт ситуацию — корень проблемы в нехватке места на диске.\n\n## Две команды, которые выполнить **первым**\n\n1. **Проверить, что именно забит диск и сколько места нужно освободить:**\n   ```bash\n   sudo df -h /srv /srv/backup\n   ```\n\n2. **Найти крупные файлы/архивы на `/srv/backup`, чтобы безопасно освободить место:**\n   ```bash\n   sudo du -xhd1 /srv/backup | sort -h | tail -n +1\n   ```\n\nПосле освобождения места необходимо перезапустить/повторить резервное копирование, например:\n\n```bash\nsudo find /srv/backup -type f -name '*.tar*' -mtime +7 -delete   # удаление старых архивов, если это безопасно\nsudo systemctl restart backup.service\n# или\nsudo backup.service --retry\n```\n\n> ⚠️ Не удаляйте критичный `db.tar` без проверки: если он важен — удаляйте старые архивы/файлы и/или уменьшите размеры данных. Если `db.tar` уже не требуется и его полностью можно очистить, можно использовать: `sudo rm -f /srv/backup/db.tar`, но только после диагностики командами выше.",
+  "calls": null,
+  "think": 19051
+ },
+ "ru_mail": {
+  "finish": "stop",
+  "tokens": 884,
+  "s": 38.9,
+  "answer": "**Вежливое и краткое переформулирование (по-русски):**\n\n> «Здравствуйте! Подскажите, где находится мой заказ? Мне уже неделю жду. Также уточните: работаете ли вы в этом месте?»\n\nЕсли нужен ещё более мягкий/официальный тон — могу предложить альтернативу.",
+  "calls": null,
+  "think": 2580
+ },
+ "ru_logic": {
+  "finish": "stop",
+  "tokens": 3590,
+  "s": 139.7,
+  "answer": "**5 детей.**  \nОбъяснение: в семье 3 брата и 2 общие сестры (Ани одна из сестр), поэтому всего \\(3 + 2 = 5\\) детей.",
+  "calls": null,
+  "think": 12512
+ },
+ "ru_json": {
+  "finish": "stop",
+  "tokens": 644,
+  "s": 32.2,
+  "answer": "{\"name\":\"Иван Петрова\",\"date\":\"2026-03-03\",\"amount\":1250.50,\"currency\":\"eur\"}",
+  "calls": null,
+  "think": 1860
+ },
+ "en_code": {
+  "finish": "stop",
+  "tokens": 569,
+  "s": 30.1,
+  "answer": "```python\ndef merge_intervals(intervals):\n    if not intervals:\n        return []\n\n    intervals = sorted(intervals, key=lambda interval: interval[0])\n    merged = []\n\n    current_start, current_end = intervals[0]\n\n    for start, end in intervals[1:]:\n        if start <= current_end:  # overlapping or touching (closed intervals)\n            current_end = max(current_end, end)\n        else:\n            merged.append((current_start, current_end))\n            current_start, current_end = start, end\n\n    merged.append((current_start, current_end))\n    return merged\n```",
+  "calls": null,
+  "think": 1767
+ },
+ "en_bug": {
+  "finish": "stop",
+  "tokens": 992,
+  "s": 41.8,
+  "answer": "**Bug:** The loop starts at index `1`, so it skips the first element `xs[0]`. As a result, the average is computed incorrectly.\n\n**Fixed line:**\n```python\nfor i in range(len(xs)):\n```\n\nCorrected function:\n```python\ndef avg(xs):\n    total = 0\n    for i in range(len(xs)):  # fixed line: include every element\n        total += xs[i]\n    return total / len(xs)\n```\n\n**Note:** If `xs` can be empty, division by `len(xs)` could raise `ZeroDivisionError`. You may add an empty-input guard if needed:\n```python\nif not xs:\n    return 0  # or raise ValueError(\"avg() requires a non-empty list\")\n```\n\nThe essential fix for the identified bug is changing `range(1, len(xs))` to `range(len(xs))` (or equivalently `range(0, len(xs))`).",
+  "calls": null,
+  "think": 2692
+ },
+ "en_math": {
+  "finish": "stop",
+  "tokens": 585,
+  "s": 30.6,
+  "answer": "Let the tank capacity be \\(1\\) unit.\n\nIndividual rates:\n\n- Pipe A fills at \\(\\frac{1}{6}\\) tank/hour  \n- Pipe B fills at \\(\\frac{1}{9}\\) tank/hour  \n- Drain empties at \\(-\\frac{1}{12}\\) tank/hour  \n\nNet filling rate when all three are open:\n\n\\[\n\\frac{1}{6}+\\frac{1}{9}-\\frac{1}{12}\n\\]\n\nUsing denominator \\(36\\):\n\n\\[\n\\frac{6}{36}+\\frac{4}{36}-\\frac{3}{36}\n= \\frac{7}{36}\n\\]\n\nSo the net rate is \\(\\frac{7}{36}\\) tank per hour. Therefore, time to fill from empty is:\n\n\\[\n\\frac{1}{7/36}=\\frac{36}{7}\\text{ hours}\n\\]\n\n**Answer:** \\(\\boxed{\\frac{36}{7}\\text{ hours}}\\)  \nwhich is also \\(\\boxed{5\\frac{1}{7}\\text{ hours}}\\).",
+  "calls": null,
+  "think": 1009
+ },
+ "ru_tool": {
+  "finish": "tool_calls",
+  "tokens": 77,
+  "s": 5.9,
+  "answer": "",
+  "calls": [
+   {
+    "type": "function",
+    "function": {
+     "name": "run_shell",
+     "arguments": "{\"command\":\"df -h /srv\"}"
+    },
+    "id": "ZAireddm9eaHG14IisMDVe4yO74pa8BJ"
+   }
+  ],
+  "think": 162
+ }
+}

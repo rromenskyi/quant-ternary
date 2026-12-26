@@ -1,0 +1,83 @@
+{
+ "ru_explain": {
+  "finish": "stop",
+  "tokens": 829,
+  "s": 34.9,
+  "answer": "KV-кеш хранит предыдущие ключи и значения (например, уже генерированные слова), чтобы модель могла быстро вспомнить информацию при продолжении текста. Контекст модели — это всё информация из входного текста (например, предыдущие предложения), которая модель использует для понимания смысла. KV-кеш помогает модели эффективно продолжать генерацию без пересчёта всего ввода, тогда как контекст модели определяет, что модель понимает из начального ввода.",
+  "calls": null,
+  "think": 2216
+ },
+ "ru_log": {
+  "finish": "stop",
+  "tokens": 3444,
+  "s": 130.5,
+  "answer": "### Что сломалось?\nСервис `backup.service` (использующий `rsync`) завершился с ошибкой `No space left on device (28)`. Это происходит из-за полного или почти полного использования дискового пространства на разделе `/srv`.\n\n### Почему?\n- В логе указано: `pool-2 disk usage 91% on /srv` (91% загрузка диска на `/srv`).  \n- При попытке записи бэкапа (`/srv/backup/db.tar`) rsync не успевает разместить данные из-за отсутствия свободного места.  \n- Ошибка `rsync: write failed on \"/srv/backup/db.tar\": No space left on device` подтверждает, что проблема именно в дисковом пространстве, а не в конфигурации rsync или других аспектах.\n\n### Два команды, которые следует выполнить первыми (диагностика + коррекция)\nЭти команды помогут быстро увидеть текущее использование диска и освободить место, не причиняя вреда.\n\n1. **Проверьте текущее использование диска (диагностика):**  \n   ```bash\n   df -h /srv\n   ```  \n   *Цель:* Убедиться, что дисковое пространство действительно почти полное (пример вывода: `Filesystem      Size  Used Avail Use% Mounted on` → `ext4 ... 100G ... 92G  6G  94% /srv`).  \n   *Это первый шаг — важно уточнить, насколько близко к границе.*\n\n2. **Удаляйте старые бэкапы (коррекция):**  \n   ```bash\n   sudo find /srv/backup -type f -name \"*.tar\" -mtime +7 -delete\n   ```  \n   *Цель:* Удалять бэкапы, старше 7 дней (`-mtime +7`), освобождая место для нового бэкапа.  \n   - Эта команда безопасна: только удаляет файлы, устаревшие более 7 дней, не затрагивая актуальные бэкапы.  \n   - Если в `/srv/backup` есть другие типы файлов (например, `*.gz`, `*.bak`), можно расширить шаблон (`-name \"*.tar\" -o -name \"*.gz\" -mtime +7`), но для простоты и типичности (как в логе указано `db.tar`) достаточно `*.tar`.  \n   - Требуется право `sudo` (обычно работает в контексте root/service).\n\n> ✅ Почему эти две команды?  \n> - Первая (`df -h /srv`) даёт быструю, безопасную диагностику (не требует риска удаления ненужных файлов).  \n> - Вторая (`find ... -delete`) сразу начинает освобождать место, что позволит rsync успешно выполнить бэкап (и избегает повторного «No space left on device» после первого пробования).  \n> - Обе команды выполняются в контексте root (или с `sudo`), что обычно требуется для работы с дисковым пространством на сервере.  \n> - Не требуют сложных настройок, а сразу решают проблему (полное удаление старых бэкапов, а не случайное удаление всего каталога).\n\nЕсли после выполнения этих команд диск всё ещё использует >90%, можно добавить дополнительные шаги (например, удалить большие временные файлы, проверить `du -sh /srv/backup` для точного распределения), но для первого шага эти две команды — самые эффективные и безопасные.",
+  "calls": null,
+  "think": 8087
+ },
+ "ru_mail": {
+  "finish": "stop",
+  "tokens": 261,
+  "s": 12.5,
+  "answer": "Прошу вас сказать, где находится мой заказ, я жду уже неделю.",
+  "calls": null,
+  "think": 623
+ },
+ "ru_logic": {
+  "finish": "stop",
+  "tokens": 5795,
+  "s": 179.5,
+  "answer": "5\n\nУ Ани три брата и у каждого из них две сестры, значит, всего 5 детей.",
+  "calls": null,
+  "think": 18012
+ },
+ "ru_json": {
+  "finish": "stop",
+  "tokens": 2755,
+  "s": 107.9,
+  "answer": "{\n  \"name\": \"Иван Петрова\",\n  \"date\": \"3 марта 2026\",\n  \"amount\": 1250.50,\n  \"currency\": \"евро\"\n}",
+  "calls": null,
+  "think": 8589
+ },
+ "en_code": {
+  "finish": "stop",
+  "tokens": 576,
+  "s": 24.5,
+  "answer": "def merge_intervals(intervals):\n    if not intervals:\n        return []\n    intervals.sort(key=lambda x: x[0])\n    merged = [intervals[0]]\n    for i in range(1, len(intervals)):\n        last = merged[-1]\n        if intervals[i][0] <= last[1]:\n            merged[-1] = [last[0], max(last[1], intervals[i][1])]\n        else:\n            merged.append(intervals[i])\n    return merged",
+  "calls": null,
+  "think": 1697
+ },
+ "en_bug": {
+  "finish": "stop",
+  "tokens": 350,
+  "s": 16.1,
+  "answer": "**Bug:**  \nThe loop starts at index 1 (`range(1, len(xs))`), so the element at index 0 (`xs[0]`) is never added to the total. The function therefore computes the average of the *wrong* elements.\n\n**Fixed line**  \nReplace the loop header so it iterates over all indices:\n\n```python\ndef avg(xs):\n    total = 0\n    for i in range(len(xs)):          # ← fixed line\n        total += xs[i]\n    return total / len(xs)\n```\n\n(Alternatively, you could simplify the loop by iterating directly over the list: `for x in xs: total += x`, but the above change keeps the original structure.)",
+  "calls": null,
+  "think": 619
+ },
+ "en_math": {
+  "finish": "stop",
+  "tokens": 1762,
+  "s": 72.4,
+  "answer": "Let the tank capacity be 1 (unit).\n\n- Pipe A fills the tank in 6 h ⇒ rate \\(a = \\dfrac{1}{6}\\) tank/h.  \n- Pipe B fills the tank in 9 h ⇒ rate \\(b = \\dfrac{1}{9}\\) tank/h.  \n- The drain empties the tank in 12 h ⇒ draining rate \\(d = \\dfrac{1}{12}\\) tank/h (negative).\n\nWhen all three are open, the net filling rate is  \n\n\\[\na+b-d = \\frac{1}{6}+\\frac{1}{9}-\\frac{1}{12}.\n\\]\n\nFind a common denominator (36):\n\n\\[\n\\frac{1}{6}= \\frac{6}{36},\\qquad \n\\frac{1}{9}= \\frac{4}{36},\\qquad \n\\frac{1}{12}= \\frac{3}{36}.\n\\]\n\n\\[\na+b-d = \\frac{6+4-3}{36}= \\frac{7}{36}\\ \\text{tank per hour}.\n\\]\n\nThe time \\(T\\) required to fill the tank from empty satisfies  \n\n\\[\n\\frac{7}{36}\\,T = 1 \\quad\\Longrightarrow\\quad T = \\frac{36}{7}\\text{ hours}.\n\\]\n\nThus the exact fraction of hours needed is  \n\n\\[\n\\boxed{\\dfrac{36}{7}}.\n\\]",
+  "calls": null,
+  "think": 4441
+ },
+ "tool": {
+  "finish": "tool_calls",
+  "tokens": 216,
+  "s": 10.5,
+  "answer": "",
+  "calls": [
+   {
+    "type": "function",
+    "function": {
+     "name": "run_shell",
+     "arguments": "{\"command\":\"df /srv\"}"
+    },
+    "id": "OSCgUuPiKzvn8lii9Z8MCP7fRSWIoXa3"
+   }
+  ],
+  "think": 708
+ }
+}
